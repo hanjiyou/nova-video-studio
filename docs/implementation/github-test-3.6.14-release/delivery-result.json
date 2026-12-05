@@ -1,0 +1,66 @@
+{
+  "completedAt": "2026-12-05T07:59:21.9612048Z",
+  "version": "3.6.14",
+  "profile": "github-test",
+  "sourceCommit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd",
+  "sourceClean": true,
+  "branch": "dev",
+  "reviewId": "ed4061ed-87c1-42dd-b76e-2157936d400a",
+  "releaseId": "470129641",
+  "releaseUrl": "https://github.com/hanjiyou/nova-video-studio/releases/tag/v3.6.14",
+  "published": true,
+  "done": [
+    "commit",
+    "push",
+    "build",
+    "verify",
+    "release"
+  ],
+  "packageRuntimeChecksPassed": 7,
+  "packageSourceChecksPassed": 41,
+  "prepublishLiveAcceptance": "prepublish-validation.json",
+  "remoteVerification": [
+    {
+      "name": "Nova-Studio-3.6.14-github-test-x64.exe",
+      "assetId": "835775869",
+      "size": 557673432,
+      "sha256": "1439dbdb6082dbf5a1f92865429568925b7bf45cb2872d2f80d6c46b72084a00",
+      "method": "github-server-sha256",
+      "reused": true
+    },
+    {
+      "name": "Nova-Studio-3.6.14-github-test-x64.exe.blockmap",
+      "assetId": "835789222",
+      "size": 566596,
+      "sha256": "ac58c6f06475fd353f4b85e98f5797a9b9b942326bbf05e9f6141963ab9a7a85",
+      "method": "github-server-sha256",
+      "reused": true
+    },
+    {
+      "name": "nova-test.yml",
+      "assetId": "835789282",
+      "size": 374,
+      "sha256": "269cf57a6d41dfa50c5a330ad37da0b212463285dc03760d6af4a4db5520c291",
+      "method": "github-server-sha256",
+      "reused": true
+    }
+  ],
+  "verificationMode": "auto",
+  "archiveRelativePath": "release-updates/github-test/3.6.14",
+  "archiveReceiptSha256": "c140e42baafc6e8473351b79c6967d14973443a49334f3824d45fa5395aac37c",
+  "archivedFileCount": 22,
+  "fullInstallerDownloaded": false,
+  "installerExecuted": false,
+  "installedProfileChanged": false,
+  "excluded": [
+    "Uncommitted build-temp governance",
+    "Unrelated credential-vault delta",
+    "Historical miscellaneous evidence and temp files"
+  ],
+  "retainedBuildWorkspace": true,
+  "limitations": [
+    "Live generation was one 2-second local preview package sample; official package business source matches that accepted candidate",
+    "Actual 1168x768 output does not verify exact 1280x720 or portrait control",
+    "No in-place installation or upgrade/data-preservation acceptance performed"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "verifiedAt": "2026-12-05T07:58:05.224Z",
+  "tag": "v3.6.14",
+  "releaseId": "470129641",
+  "sourceCommit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd",
+  "publicTagCommit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd",
+  "published": true,
+  "draft": false,
+  "latest": true,
+  "publishedAt": "2026-12-05T07:56:43Z",
+  "releaseUrl": "https://github.com/hanjiyou/nova-video-studio/releases/tag/v3.6.14",
+  "anonymousPublicPage": {
+    "status": 200,
+    "url": "https://github.com/hanjiyou/nova-video-studio/releases/tag/v3.6.14"
+  },
+  "metadataRead": "Existing GitHub login used after shared-IP anonymous REST rate limit",
+  "anonymousRestInitialFailure": "API rate limit exceeded; no release mismatch was observed",
+  "assets": [
+    {
+      "name": "Nova-Studio-3.6.14-github-test-x64.exe",
+      "size": 557673432,
+      "state": "uploaded",
+      "sha256": "1439dbdb6082dbf5a1f92865429568925b7bf45cb2872d2f80d6c46b72084a00",
+      "githubDigest": "sha256:1439dbdb6082dbf5a1f92865429568925b7bf45cb2872d2f80d6c46b72084a00",
+      "method": "github-server-sha256",
+      "browserDownloadUrl": "https://github.com/hanjiyou/nova-video-studio/releases/download/v3.6.14/Nova-Studio-3.6.14-github-test-x64.exe"
+    },
+    {
+      "name": "Nova-Studio-3.6.14-github-test-x64.exe.blockmap",
+      "size": 566596,
+      "state": "uploaded",
+      "sha256": "ac58c6f06475fd353f4b85e98f5797a9b9b942326bbf05e9f6141963ab9a7a85",
+      "githubDigest": "sha256:ac58c6f06475fd353f4b85e98f5797a9b9b942326bbf05e9f6141963ab9a7a85",
+      "method": "github-server-sha256",
+      "browserDownloadUrl": "https://github.com/hanjiyou/nova-video-studio/releases/download/v3.6.14/Nova-Studio-3.6.14-github-test-x64.exe.blockmap"
+    },
+    {
+      "name": "nova-test.yml",
+      "size": 374,
+      "state": "uploaded",
+      "sha256": "269cf57a6d41dfa50c5a330ad37da0b212463285dc03760d6af4a4db5520c291",
+      "githubDigest": "sha256:269cf57a6d41dfa50c5a330ad37da0b212463285dc03760d6af4a4db5520c291",
+      "method": "github-server-sha256",
+      "browserDownloadUrl": "https://github.com/hanjiyou/nova-video-studio/releases/download/v3.6.14/nova-test.yml"
+    }
+  ],
+  "publicManifestBytesMatched": true,
+  "fullInstallerDownloaded": false,
+  "installerExecuted": false
+}

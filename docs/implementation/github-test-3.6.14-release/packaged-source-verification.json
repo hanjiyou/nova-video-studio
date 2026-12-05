@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-05T07:50:19.009Z",
+  "scope": "Read-only official GitHub Test package business-source/commit verification; not a replacement for the unified package verifier",
+  "version": "3.6.14",
+  "profile": "github-test",
+  "expectedCommit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd",
+  "checkout": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\nova-delivery-e6ff8838-5682-4987-97dc-305acef75cec",
+  "output": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\nova-delivery-e6ff8838-5682-4987-97dc-305acef75cec\\release-updates\\github-test\\3.6.14",
+  "checks": [
+    {
+      "name": "Official source commit matches expected",
+      "pass": true,
+      "stateCommit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd"
+    },
+    {
+      "name": "Final official packaged archive exists",
+      "pass": true
+    },
+    {
+      "name": "Expected 11 production source files",
+      "pass": true,
+      "count": 11
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/connections/model-rules.json",
+      "pass": true,
+      "path": "backend/connections/model-rules.json",
+      "committedCanonicalSha256": "fab6eedcf0c40ceed6a0977c41255aab2929c833333a86311dde6d94d9c3f848",
+      "checkoutSha256": "007c1f44ab85530404ec1680cd9baa530e0361eefeed0a98cda5c6444786e05d",
+      "candidateSha256": "007c1f44ab85530404ec1680cd9baa530e0361eefeed0a98cda5c6444786e05d",
+      "candidateCanonicalSha256": "fab6eedcf0c40ceed6a0977c41255aab2929c833333a86311dde6d94d9c3f848",
+      "checkoutCanonicalSha256": "fab6eedcf0c40ceed6a0977c41255aab2929c833333a86311dde6d94d9c3f848",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/connections/model-rules.json",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/connections/model-rules.json",
+      "pass": true,
+      "sha256": "007c1f44ab85530404ec1680cd9baa530e0361eefeed0a98cda5c6444786e05d",
+      "storage": "app.asar",
+      "bytes": 4021
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/connections/video-rules.js",
+      "pass": true,
+      "path": "backend/connections/video-rules.js",
+      "committedCanonicalSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "checkoutSha256": "2f6c45c1f7ae6540ff532347ec903ce4af970c72d0f34cfc1d897f8a5fe4f131",
+      "candidateSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "candidateCanonicalSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "checkoutCanonicalSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/connections/video-rules.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/connections/video-rules.js",
+      "pass": true,
+      "sha256": "2f6c45c1f7ae6540ff532347ec903ce4af970c72d0f34cfc1d897f8a5fe4f131",
+      "storage": "app.asar",
+      "bytes": 8729
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/tasks/video-policy.js",
+      "pass": true,
+      "path": "backend/tasks/video-policy.js",
+      "committedCanonicalSha256": "2920d43540fcee491dec6ade46dcf17a529ecd19f7a2b1fd53f8fdf63acc1513",
+      "checkoutSha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05",
+      "candidateSha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05",
+      "candidateCanonicalSha256": "2920d43540fcee491dec6ade46dcf17a529ecd19f7a2b1fd53f8fdf63acc1513",
+      "checkoutCanonicalSha256": "2920d43540fcee491dec6ade46dcf17a529ecd19f7a2b1fd53f8fdf63acc1513",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/tasks/video-policy.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/tasks/video-policy.js",
+      "pass": true,
+      "sha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05",
+      "storage": "app.asar",
+      "bytes": 2980
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/plugins/opensosen-video/index.js",
+      "pass": true,
+      "path": "backend/plugins/opensosen-video/index.js",
+      "committedCanonicalSha256": "d32541dd3f1b62f0adc2aac9d1eeab96fed5ea0781978fa5f89161d7a4969e47",
+      "checkoutSha256": "d5437c4e3458b63ad92dabceccc887e8d2685a67788895eff9bc979565797dba",
+      "candidateSha256": "d5437c4e3458b63ad92dabceccc887e8d2685a67788895eff9bc979565797dba",
+      "candidateCanonicalSha256": "d32541dd3f1b62f0adc2aac9d1eeab96fed5ea0781978fa5f89161d7a4969e47",
+      "checkoutCanonicalSha256": "d32541dd3f1b62f0adc2aac9d1eeab96fed5ea0781978fa5f89161d7a4969e47",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/plugins/opensosen-video/index.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/plugins/opensosen-video/index.js",
+      "pass": true,
+      "sha256": "d5437c4e3458b63ad92dabceccc887e8d2685a67788895eff9bc979565797dba",
+      "storage": "app.asar.unpacked",
+      "bytes": 7779
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/plugin-runtime/request-body.js",
+      "pass": true,
+      "path": "backend/plugin-runtime/request-body.js",
+      "committedCanonicalSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "checkoutSha256": "b1e4693979a7860d332779f46fb48c4676f688067c066f5e1dddaa26c0d13da6",
+      "candidateSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "candidateCanonicalSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "checkoutCanonicalSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/plugin-runtime/request-body.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/plugin-runtime/request-body.js",
+      "pass": true,
+      "sha256": "b1e4693979a7860d332779f46fb48c4676f688067c066f5e1dddaa26c0d13da6",
+      "storage": "app.asar.unpacked",
+      "bytes": 6809
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: frontend/src/components/workbench/DraftEditor.tsx",
+      "pass": true,
+      "path": "frontend/src/components/workbench/DraftEditor.tsx",
+      "committedCanonicalSha256": "2c9aa3be69ed2d2c129ee4bef03f413172d67474b92366ed732156bf734e5b83",
+      "checkoutSha256": "ca3c539bbe362810b07dbc3ed185e088b605542fe68e27de041f9908e8625735",
+      "candidateSha256": "4a1bbe3611983146062522eb7241603382df0b76b3b2603f2a47cddded5efe08",
+      "candidateCanonicalSha256": "2c9aa3be69ed2d2c129ee4bef03f413172d67474b92366ed732156bf734e5b83",
+      "checkoutCanonicalSha256": "2c9aa3be69ed2d2c129ee4bef03f413172d67474b92366ed732156bf734e5b83",
+      "packagedDirectly": false
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: frontend/src/lib/workbench-generation.ts",
+      "pass": true,
+      "path": "frontend/src/lib/workbench-generation.ts",
+      "committedCanonicalSha256": "761e5a5c24de0dddcd116afc5fd158b72c671a0fd10f77aa6169a422769b2281",
+      "checkoutSha256": "bd3cafc3be9937920495e764fe38382c32d1ae95fc9ad24e1986ac1e0b41441e",
+      "candidateSha256": "b4df59aea365a2c959885c7cf1fa56422098bac9f6fe2d8ba48418539c6d02e9",
+      "candidateCanonicalSha256": "761e5a5c24de0dddcd116afc5fd158b72c671a0fd10f77aa6169a422769b2281",
+      "checkoutCanonicalSha256": "761e5a5c24de0dddcd116afc5fd158b72c671a0fd10f77aa6169a422769b2281",
+      "packagedDirectly": false
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: frontend/src/lib/workbench-model-catalog.ts",
+      "pass": true,
+      "path": "frontend/src/lib/workbench-model-catalog.ts",
+      "committedCanonicalSha256": "5f98d8cfb90699242f21896e7cceb0c5b6729b407a06404040c6e5657a60007d",
+      "checkoutSha256": "ba23a63ea28ef7c7c6a4ef6512867b49343fc460f50dcae04ab59146590dee27",
+      "candidateSha256": "ba23a63ea28ef7c7c6a4ef6512867b49343fc460f50dcae04ab59146590dee27",
+      "candidateCanonicalSha256": "5f98d8cfb90699242f21896e7cceb0c5b6729b407a06404040c6e5657a60007d",
+      "checkoutCanonicalSha256": "5f98d8cfb90699242f21896e7cceb0c5b6729b407a06404040c6e5657a60007d",
+      "packagedDirectly": false
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/tasks/plugin-adapter.js",
+      "pass": true,
+      "path": "backend/tasks/plugin-adapter.js",
+      "committedCanonicalSha256": "a2b449161e05cbd03c22c9c4968de8c9b2d1ea65289b73d786474b63ed2ca8d9",
+      "checkoutSha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3",
+      "candidateSha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3",
+      "candidateCanonicalSha256": "a2b449161e05cbd03c22c9c4968de8c9b2d1ea65289b73d786474b63ed2ca8d9",
+      "checkoutCanonicalSha256": "a2b449161e05cbd03c22c9c4968de8c9b2d1ea65289b73d786474b63ed2ca8d9",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/tasks/plugin-adapter.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/tasks/plugin-adapter.js",
+      "pass": true,
+      "sha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3",
+      "storage": "app.asar",
+      "bytes": 11985
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/tasks/service.js",
+      "pass": true,
+      "path": "backend/tasks/service.js",
+      "committedCanonicalSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "checkoutSha256": "d175aa9e667da18ee1573369917817634690eec01ce338fb81a4f17f536113b6",
+      "candidateSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "candidateCanonicalSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "checkoutCanonicalSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/tasks/service.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/tasks/service.js",
+      "pass": true,
+      "sha256": "d175aa9e667da18ee1573369917817634690eec01ce338fb81a4f17f536113b6",
+      "storage": "app.asar",
+      "bytes": 68705
+    },
+    {
+      "name": "Committed business content matches clean checkout and accepted candidate: backend/tasks/upstream-rejection-reason.js",
+      "pass": true,
+      "path": "backend/tasks/upstream-rejection-reason.js",
+      "committedCanonicalSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "checkoutSha256": "6c3d3965870e46b15e55a6ec4b6eb3ebb6e671d22dfa7f2c101aa523a0bc5928",
+      "candidateSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "candidateCanonicalSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "checkoutCanonicalSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "packagedDirectly": true
+    },
+    {
+      "name": "Archive entry present: backend/tasks/upstream-rejection-reason.js",
+      "pass": true
+    },
+    {
+      "name": "Packaged backend bytes equal clean checkout: backend/tasks/upstream-rejection-reason.js",
+      "pass": true,
+      "sha256": "6c3d3965870e46b15e55a6ec4b6eb3ebb6e671d22dfa7f2c101aa523a0bc5928",
+      "storage": "app.asar",
+      "bytes": 1630
+    },
+    {
+      "name": "Archive entry present: package.json",
+      "pass": true
+    },
+    {
+      "name": "nova-image",
+      "pass": true,
+      "version": "3.6.14",
+      "productName": "Nova Studio GitHub Test",
+      "novaBuild": {
+        "commit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd",
+        "clean": true
+      },
+      "planSource": {
+        "commit": "5f4dda21fc26dea9c16e62c7135ccc5f227537fd",
+        "clean": true
+      },
+      "novaUpdate": {
+        "schemaVersion": 1,
+        "profile": "github-test",
+        "version": "3.6.14",
+        "windowsVersion": "3.6.14.0",
+        "minimumUpdatableVersion": "3.6.0",
+        "appId": "com.novaimage.studio.github-test",
+        "productName": "Nova Studio GitHub Test",
+        "updaterCacheDirName": "com.novaimage.studio.github-test-updater",
+        "feed": {
+          "provider": "github",
+          "owner": "hanjiyou",
+          "repo": "nova-video-studio",
+          "private": false,
+          "channel": "nova-test",
+          "releaseType": "release"
+        },
+        "signature": {
+          "mode": "unsigned-github-test",
+          "publisherNames": []
+        },
+        "runtimeReady": true
+      }
+    },
+    {
+      "name": "Archive entry present: desktop/credential-vault.cjs",
+      "pass": true
+    },
+    {
+      "name": "Unrelated credential implementation excluded; packaged bytes equal committed HEAD",
+      "pass": true,
+      "packagedSha256": "8b3b9d013aaa3b757f0261c9a475923b3182870fa5b58677a24b5dd64aeb458a",
+      "checkoutSha256": "8b3b9d013aaa3b757f0261c9a475923b3182870fa5b58677a24b5dd64aeb458a",
+      "unchangedFromCandidateBase": true
+    },
+    {
+      "name": "Archive entry present: backend/connections/model-rules.json",
+      "pass": true
+    },
+    {
+      "name": "Official package carries v4 fixed-size default and preserves old snapshots",
+      "pass": true,
+      "ruleVersion": "video-profiles-20261205-v4",
+      "defaultProfile": "openai-video-json-image-string-size-v1",
+      "referenceSize": "1280x720",
+      "oldProfileRetained": true
+    },
+    {
+      "name": "Shipped frontend marker chunk equals clean build output: frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+      "pass": true,
+      "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+    },
+    {
+      "name": "Shipped frontend marker chunk equals clean build output: frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+      "pass": true,
+      "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+    },
+    {
+      "name": "Shipped frontend marker chunk equals clean build output: frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+      "pass": true,
+      "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+    },
+    {
+      "name": "Shipped frontend marker chunk equals clean build output: frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+      "pass": true,
+      "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+    },
+    {
+      "name": "Shipped frontend includes v4 protocol and truthful requested/actual size wording",
+      "pass": true,
+      "scannedJavaScriptFiles": 26,
+      "matches": {
+        "openai-video-json-image-string-size-v1": [
+          {
+            "path": "frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+            "bytes": 222390,
+            "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+          }
+        ],
+        "video-profiles-20261205-v4": [
+          {
+            "path": "frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+            "bytes": 222390,
+            "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+          }
+        ],
+        "请求尺寸 ": [
+          {
+            "path": "frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+            "bytes": 222390,
+            "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+          }
+        ],
+        "实际尺寸和横竖方向由服务决定。": [
+          {
+            "path": "frontend/out/_next/static/chunks/252.c1a3bdbcd894d32a.js",
+            "bytes": 222390,
+            "sha256": "759d951b37d977955c0b8bc318af27c052d8c8d878538466034a570924709e30"
+          }
+        ]
+      }
+    }
+  ],
+  "production": [
+    {
+      "path": "backend/connections/model-rules.json",
+      "committedCanonicalSha256": "fab6eedcf0c40ceed6a0977c41255aab2929c833333a86311dde6d94d9c3f848",
+      "checkoutSha256": "007c1f44ab85530404ec1680cd9baa530e0361eefeed0a98cda5c6444786e05d",
+      "candidateSha256": "007c1f44ab85530404ec1680cd9baa530e0361eefeed0a98cda5c6444786e05d",
+      "candidateCanonicalSha256": "fab6eedcf0c40ceed6a0977c41255aab2929c833333a86311dde6d94d9c3f848",
+      "checkoutCanonicalSha256": "fab6eedcf0c40ceed6a0977c41255aab2929c833333a86311dde6d94d9c3f848",
+      "packagedDirectly": true,
+      "packagedSha256": "007c1f44ab85530404ec1680cd9baa530e0361eefeed0a98cda5c6444786e05d",
+      "storage": "app.asar"
+    },
+    {
+      "path": "backend/connections/video-rules.js",
+      "committedCanonicalSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "checkoutSha256": "2f6c45c1f7ae6540ff532347ec903ce4af970c72d0f34cfc1d897f8a5fe4f131",
+      "candidateSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "candidateCanonicalSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "checkoutCanonicalSha256": "0e5bc099945d6e20c2efc5f397a7ac32676bbfe46a8a03cc2e898e30948af36b",
+      "packagedDirectly": true,
+      "packagedSha256": "2f6c45c1f7ae6540ff532347ec903ce4af970c72d0f34cfc1d897f8a5fe4f131",
+      "storage": "app.asar"
+    },
+    {
+      "path": "backend/tasks/video-policy.js",
+      "committedCanonicalSha256": "2920d43540fcee491dec6ade46dcf17a529ecd19f7a2b1fd53f8fdf63acc1513",
+      "checkoutSha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05",
+      "candidateSha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05",
+      "candidateCanonicalSha256": "2920d43540fcee491dec6ade46dcf17a529ecd19f7a2b1fd53f8fdf63acc1513",
+      "checkoutCanonicalSha256": "2920d43540fcee491dec6ade46dcf17a529ecd19f7a2b1fd53f8fdf63acc1513",
+      "packagedDirectly": true,
+      "packagedSha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05",
+      "storage": "app.asar"
+    },
+    {
+      "path": "backend/plugins/opensosen-video/index.js",
+      "committedCanonicalSha256": "d32541dd3f1b62f0adc2aac9d1eeab96fed5ea0781978fa5f89161d7a4969e47",
+      "checkoutSha256": "d5437c4e3458b63ad92dabceccc887e8d2685a67788895eff9bc979565797dba",
+      "candidateSha256": "d5437c4e3458b63ad92dabceccc887e8d2685a67788895eff9bc979565797dba",
+      "candidateCanonicalSha256": "d32541dd3f1b62f0adc2aac9d1eeab96fed5ea0781978fa5f89161d7a4969e47",
+      "checkoutCanonicalSha256": "d32541dd3f1b62f0adc2aac9d1eeab96fed5ea0781978fa5f89161d7a4969e47",
+      "packagedDirectly": true,
+      "packagedSha256": "d5437c4e3458b63ad92dabceccc887e8d2685a67788895eff9bc979565797dba",
+      "storage": "app.asar.unpacked"
+    },
+    {
+      "path": "backend/plugin-runtime/request-body.js",
+      "committedCanonicalSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "checkoutSha256": "b1e4693979a7860d332779f46fb48c4676f688067c066f5e1dddaa26c0d13da6",
+      "candidateSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "candidateCanonicalSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "checkoutCanonicalSha256": "fbd1c9f49624bad836d243b8760cc1d20f8570dde5da48da7f84b8e0643cc285",
+      "packagedDirectly": true,
+      "packagedSha256": "b1e4693979a7860d332779f46fb48c4676f688067c066f5e1dddaa26c0d13da6",
+      "storage": "app.asar.unpacked"
+    },
+    {
+      "path": "frontend/src/components/workbench/DraftEditor.tsx",
+      "committedCanonicalSha256": "2c9aa3be69ed2d2c129ee4bef03f413172d67474b92366ed732156bf734e5b83",
+      "checkoutSha256": "ca3c539bbe362810b07dbc3ed185e088b605542fe68e27de041f9908e8625735",
+      "candidateSha256": "4a1bbe3611983146062522eb7241603382df0b76b3b2603f2a47cddded5efe08",
+      "candidateCanonicalSha256": "2c9aa3be69ed2d2c129ee4bef03f413172d67474b92366ed732156bf734e5b83",
+      "checkoutCanonicalSha256": "2c9aa3be69ed2d2c129ee4bef03f413172d67474b92366ed732156bf734e5b83",
+      "packagedDirectly": false
+    },
+    {
+      "path": "frontend/src/lib/workbench-generation.ts",
+      "committedCanonicalSha256": "761e5a5c24de0dddcd116afc5fd158b72c671a0fd10f77aa6169a422769b2281",
+      "checkoutSha256": "bd3cafc3be9937920495e764fe38382c32d1ae95fc9ad24e1986ac1e0b41441e",
+      "candidateSha256": "b4df59aea365a2c959885c7cf1fa56422098bac9f6fe2d8ba48418539c6d02e9",
+      "candidateCanonicalSha256": "761e5a5c24de0dddcd116afc5fd158b72c671a0fd10f77aa6169a422769b2281",
+      "checkoutCanonicalSha256": "761e5a5c24de0dddcd116afc5fd158b72c671a0fd10f77aa6169a422769b2281",
+      "packagedDirectly": false
+    },
+    {
+      "path": "frontend/src/lib/workbench-model-catalog.ts",
+      "committedCanonicalSha256": "5f98d8cfb90699242f21896e7cceb0c5b6729b407a06404040c6e5657a60007d",
+      "checkoutSha256": "ba23a63ea28ef7c7c6a4ef6512867b49343fc460f50dcae04ab59146590dee27",
+      "candidateSha256": "ba23a63ea28ef7c7c6a4ef6512867b49343fc460f50dcae04ab59146590dee27",
+      "candidateCanonicalSha256": "5f98d8cfb90699242f21896e7cceb0c5b6729b407a06404040c6e5657a60007d",
+      "checkoutCanonicalSha256": "5f98d8cfb90699242f21896e7cceb0c5b6729b407a06404040c6e5657a60007d",
+      "packagedDirectly": false
+    },
+    {
+      "path": "backend/tasks/plugin-adapter.js",
+      "committedCanonicalSha256": "a2b449161e05cbd03c22c9c4968de8c9b2d1ea65289b73d786474b63ed2ca8d9",
+      "checkoutSha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3",
+      "candidateSha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3",
+      "candidateCanonicalSha256": "a2b449161e05cbd03c22c9c4968de8c9b2d1ea65289b73d786474b63ed2ca8d9",
+      "checkoutCanonicalSha256": "a2b449161e05cbd03c22c9c4968de8c9b2d1ea65289b73d786474b63ed2ca8d9",
+      "packagedDirectly": true,
+      "packagedSha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3",
+      "storage": "app.asar"
+    },
+    {
+      "path": "backend/tasks/service.js",
+      "committedCanonicalSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "checkoutSha256": "d175aa9e667da18ee1573369917817634690eec01ce338fb81a4f17f536113b6",
+      "candidateSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "candidateCanonicalSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "checkoutCanonicalSha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f",
+      "packagedDirectly": true,
+      "packagedSha256": "d175aa9e667da18ee1573369917817634690eec01ce338fb81a4f17f536113b6",
+      "storage": "app.asar"
+    },
+    {
+      "path": "backend/tasks/upstream-rejection-reason.js",
+      "committedCanonicalSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "checkoutSha256": "6c3d3965870e46b15e55a6ec4b6eb3ebb6e671d22dfa7f2c101aa523a0bc5928",
+      "candidateSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "candidateCanonicalSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "checkoutCanonicalSha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa",
+      "packagedDirectly": true,
+      "packagedSha256": "6c3d3965870e46b15e55a6ec4b6eb3ebb6e671d22dfa7f2c101aa523a0bc5928",
+      "storage": "app.asar"
+    }
+  ],
+  "pass": true,
+  "archive": {
+    "bytes": 11831126,
+    "sha256": "0ab3eeb4cbd6c0bfe8b172e82a501cdbc1403fd18b2cdb9850e145457cb1aa8c"
+  },
+  "businessCodeSameAsAcceptedLocalCandidate": true
+}

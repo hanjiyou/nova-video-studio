@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-05",
+  "scope": "Single-image source implementation; resolution deferred by user",
+  "profile": "openai-video-json-image-string-v1",
+  "ruleVersion": "video-profiles-20261205-v3",
+  "wireFields": [
+    "model",
+    "prompt",
+    "duration",
+    "image"
+  ],
+  "imageEncoding": "original managed PNG/JPEG Data URL string",
+  "requestedGeometry": "omitted; provider decides",
+  "activation": "Current ordinary single-reference task mode only; exact profile overrides and frozen tasks preserved",
+  "implementationBy": [
+    "image_video_backend",
+    "image_video_frontend"
+  ],
+  "independentReadOnlyReview": {
+    "agent": "image_video_review",
+    "actionableDefects": 0,
+    "finalEncodingGuardReviewed": true
+  },
+  "backend": {
+    "finalProtocolCommand": "node --test test/video-json-image-string.test.js test/video-json-reference-images.test.js",
+    "finalProtocol": {
+      "passed": 16,
+      "failed": 0,
+      "exitCode": 0
+    },
+    "relatedCommand": "node --test --test-force-exit test/video-json-image-string.test.js test/video-json-reference-images.test.js test/video-protocol-inheritance.test.js test/video-config-profiles.test.js test/video-text-capability.test.js test/controlled-video-text-validation.test.js test/workbench-b1-adapters.test.js test/workbench-b1-http.test.js test/workbench-task-adapter.test.js test/workbench-routes.test.js test/workbench-downloads.test.js test/plugin-runtime.test.js",
+    "related": {
+      "passed": 183,
+      "failed": 0,
+      "exitCode": 0,
+      "scopeNote": "Before final method-normalization guard adjustment; final protocol rerun covers final state",
+      "overlapNotAdditive": true
+    },
+    "jsSyntaxFiles": 5,
+    "baselineSeparate": {
+      "file": "test/capability-upgrade.test.js",
+      "passed": 1,
+      "failed": 2,
+      "failures": [
+        "Fixed capability count expected 23 but observed 39",
+        "Fixture parses empty body as JSON"
+      ],
+      "proof": "All five production file sources replaced with HEAD in memory; identical 1-pass/2-fail outcome",
+      "workspaceReverted": false
+    },
+    "earlierFailures": [
+      "First dedicated integration attempt failed due synthetic concurrency/remote-completion ordering; fixture holding/order corrected, final integration passes",
+      "Initial 13-file group hung after known failing tests left handles; stopped verified owned test processes, then focused group used --test-force-exit"
+    ]
+  },
+  "frontend": {
+    "focusedReproductionCommand": "npx vitest run src/components/workbench/__tests__/video-single-image-profile.test.tsx src/components/workbench/__tests__/video-config-profiles.test.tsx src/components/workbench/__tests__/model-catalog.test.tsx src/components/workbench/__tests__/draft-guidance.test.tsx src/components/workbench/__tests__/capability-upgrade.test.tsx",
+    "newSingleImageTests": {
+      "passed": 6,
+      "failed": 0
+    },
+    "finalFocused": {
+      "total": 46,
+      "passed": 45,
+      "failed": 1
+    },
+    "baselineFailure": "Existing text reference-count wording assertion; HEAD original generation function transpiled/loaded in memory with current shared dependencies reproduces actual wording",
+    "typeScriptCommand": "npx tsc --noEmit --incremental false",
+    "typeScriptExitCode": 0,
+    "earlierExpanded": {
+      "files": 29,
+      "total": 325,
+      "passed": 323,
+      "failed": 2,
+      "failures": [
+        "Existing multi-reference count wording assertion",
+        "Library selection 5-second timeout"
+      ],
+      "temporaryUnrelatedWordingGuardRemoved": true,
+      "scopeNote": "Exploratory run before removing a temporary unrelated wording guard; not the final source state",
+      "rerunNotNeededForThisScope": true
+    }
+  },
+  "priorRealEvidence": {
+    "date": "2026-12-04",
+    "model": "grok-imagine-video-1.5",
+    "mode": "single_image",
+    "route": "cn",
+    "imageWireType": "string",
+    "generated": true,
+    "width": 720,
+    "height": 480,
+    "durationSeconds": 2.0416666666666665,
+    "outputSha256": "5ba6a4fc937aeb4d406a71dbc6c23d863228aa08b01d33f8553ca22aa49a2f13",
+    "requestedGeometryMet": false,
+    "caveat": "Earlier isolated request included aspect_ratio/resolution; current geometry-omitting app implementation only tested offline"
+  },
+  "newPaidGenerationRequests": 0,
+  "realUserCredentialsReadThisBatch": false,
+  "applicationVerifiedFlagUpgraded": false,
+  "committed": false,
+  "packaged": false,
+  "published": false,
+  "installed": false,
+  "unrelatedWorktreeChangesPreserved": true,
+  "files": [
+    {
+      "path": "backend/connections/model-rules.json",
+      "sha256": "9da5d5df550c6e746bc1bf1d5e1bfc43e4f27be06dbac72b4fd82ce73bee4b6a"
+    },
+    {
+      "path": "backend/connections/video-rules.js",
+      "sha256": "6236b8c3159456602877fc125a8fbbedd06762def011d8039a04482646356d5d"
+    },
+    {
+      "path": "backend/tasks/video-policy.js",
+      "sha256": "5777c65e28f9f29461e9e96de4bd3833faf1ca87e6128b8665218d4e1b20bb05"
+    },
+    {
+      "path": "backend/plugins/opensosen-video/index.js",
+      "sha256": "f8f4a8fe35ac4ca1d247ccda9437e28415aba8275346e6b1313ab7084da57ba4"
+    },
+    {
+      "path": "backend/plugin-runtime/request-body.js",
+      "sha256": "5be04e0d9cf4ff5319d7321b27c877d274575bfe9d72592061adcd39381b729e"
+    },
+    {
+      "path": "backend/test/video-json-image-string.test.js",
+      "sha256": "437e54d29fc1c3e6095f728b4167ac9a3132e8ee72bf0809d447d579fb402bd4"
+    },
+    {
+      "path": "backend/test/video-json-reference-images.test.js",
+      "sha256": "6ca8be21537822cb05dadd792001bdde375a3860a252bfa0ce98a2d5103a58ea"
+    },
+    {
+      "path": "frontend/src/lib/workbench-model-catalog.ts",
+      "sha256": "b38541f0fc711b081eff579f570797acc17c7c49077df12ecafa7332462de7bc"
+    },
+    {
+      "path": "frontend/src/lib/workbench-generation.ts",
+      "sha256": "b4df59aea365a2c959885c7cf1fa56422098bac9f6fe2d8ba48418539c6d02e9"
+    },
+    {
+      "path": "frontend/src/components/workbench/DraftEditor.tsx",
+      "sha256": "3746539bc6f90fa23702a0bb238866a759f7dc192c714f845bd7db095f169ff6"
+    },
+    {
+      "path": "frontend/src/components/workbench/__tests__/video-single-image-profile.test.tsx",
+      "sha256": "19cfef515ae58665b4105ff6bc3174fb37eaaf6bc86677ff479325acb6cca2e4"
+    }
+  ]
+}

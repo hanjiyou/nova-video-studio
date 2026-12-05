@@ -56,6 +56,30 @@ async function rig(t,behavior={}){
         async restart(){await runtime.crash();inspect(db=>db.prepare("UPDATE tasks SET next_poll_at='2000-01-01T00:00:00Z' WHERE status IN ('remote_queued','generating')").run());runtime=await start(directory,{opensosenOrigin,...(behavior.timeout?{pluginRequestTimeoutMs:behavior.timeout}:{})});},
         posts:()=>calls.filter(item=>item.method==='POST'&&item.path==='/v1/videos'),gets:()=>calls.filter(item=>item.method==='GET'&&item.path.startsWith('/v1/videos/'))};
 }
+test('received JSON-object rejection uses fixed safe explanation and never resubmits or exports upstream private fields',async t=>{
+    const privateMarker='UPSTREAM_PRIVATE_DIAGNOSTIC',body={error:{type:'fail_to_fetch_task',message:JSON.stringify({error:{type:'invalid_request_error',message:'request body must be a JSON object'},prompt:privateMarker,url:'https://private.invalid/?signature='+privateMarker,base64:'data:image/png;base64,UFJJVkFURQ=='})}};
+    const f=await rig(t,{submit:{status:400,body}}),input=f.input({mode:'video.single_reference'}),id=await f.create(input);
+    await until(async()=>(await f.task(id)).status==='failed');
+    const dto=await f.task(id);
+    assert.equal(dto.taskError.code,'REMOTE_REJECTED');assert.equal(dto.taskError.httpStatus,400);assert.equal(dto.taskError.transmission,'response_received');
+    assert.equal(dto.taskError.message,'上游拒绝请求格式，并报告需要 JSON 对象。请核对服务的视频协议或转发配置；不会自动重新创建。');
+    assert.equal(dto.error,dto.taskError.message);assert.equal(dto.upstreamTaskId,null);assert.equal(f.posts().length,1);assert.equal(f.gets().length,0);
+    const saved=f.inspect(db=>({error:db.prepare('SELECT task_error_json,error FROM tasks WHERE id=?').get(id),events:db.prepare('SELECT payload_json FROM task_events WHERE task_id=?').all(id),diagnostics:require('../storage/diagnostics').createDiagnostics(db)}));
+    for(const value of [dto,saved])for(const text of [privateMarker,'private.invalid','UFJJVkFURQ==','fail_to_fetch_task','invalid_request_error'])assert.equal(JSON.stringify(value).includes(text),false);
+    assert.equal(await f.create(input),id);await f.restart();assert.equal((await f.task(id)).taskError.message,dto.taskError.message);assert.equal(f.posts().length,1);
+    f.behavior.submit={status:400,body:{error:{type:'invalid_request_error',message:'A different rejection'}}};
+    const other=await f.create(f.input({mode:'video.single_reference'}));await until(async()=>(await f.task(other)).status==='failed');
+    assert.equal((await f.task(other)).taskError.message,'上游明确拒绝创建，请检查输入。');assert.equal(f.posts().length,2);
+});
+test('matching error with a valid non-2xx accepted ID still restores and downloads only the original task',async t=>{
+    const f=await rig(t,{submit:{status:400,body:{id:'task_b1_original',error:{type:'invalid_request_error',message:'request body must be a JSON object'}}}}),input=f.input({mode:'video.single_reference'}),id=await f.create(input);
+    await until(async()=>(await f.task(id)).status==='remote_queued');
+    assert.equal((await f.task(id)).upstreamTaskId,'task_b1_original');assert.equal(f.posts().length,1);assert.equal(f.gets().length,0);
+    await f.restart();assert.equal((await f.post('/api/nova/tasks/'+id+'/resume-polling')).status,200);
+    await until(async()=>(await f.task(id)).status==='completed');
+    const dto=await f.task(id);assert.equal(dto.upstreamTaskId,'task_b1_original');assert.equal(dto.outputAssets[0].validationState,'verified');
+    assert.equal(f.posts().length,1);assert.deepEqual(f.gets().map(call=>call.path),['/v1/videos/task_b1_original','/v1/videos/task_b1_original/content']);
+});
 for(const count of[1,2])test('actual desktop B1 '+count+' file request freezes original assets and completes through B2 verified local download',async t=>{
     const f=await rig(t),input=f.input({mode:count===1?'video.single_reference':'video.dual_reference'});
     if(count===2)input.inputAssets=[{...f.refs[1],position:0},{...f.refs[0],position:1}];

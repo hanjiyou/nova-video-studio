@@ -22,7 +22,8 @@ export function generationPlan(draft: Draft, connection: ConnectionSummary | nul
   // A newer unverified scope never replaces the proven default in generic capability ranking.
   const imageControls = image ? matching.find(item => unverifiedImageCapability(item,connection)) : undefined;
   const wantsImageControls = image && (mode === 'image.reference' || Object.keys(draft.parameters).length > 0);
-  const rule = !image ? videoRule(model,connection,models) : null;
+  const rawRule = !image ? videoRule(model,connection,models) : null;
+  const rule = rawRule ? videoRule(model,connection,models,mode) : null;
   const videoConfiguration = rule ? matching.find(item=>configuredVideo(item,models?.videoRuleVersion)) : undefined;
   const configuredImage = imageControls?.evidence.configuredProtocol ? imageControls : undefined;
   const capability = videoConfiguration || configuredImage || (wantsImageControls ? imageControls : matching.filter(item => item.isCurrent !== false && (!image || Object.keys(item.parameters).length === 0)).sort((a,b) => Number(b.isCurrent === true) - Number(a.isCurrent === true))[0]);
@@ -42,10 +43,10 @@ export function generationPlan(draft: Draft, connection: ConnectionSummary | nul
   if (connectionReady && !model) add('model-required', '请在设置中显示可用型号，或选择一个生成模型。', 'configure');
   if (connectionReady && model && !generationEvidenceVerified(capability) && !unverifiedMulti && !unverifiedImage && !(videoConfiguration && rule?.submissionEnabled))
     add('capability', videoConfiguration && rule && !rule.submissionEnabled ? '此模型当前未开放生成。' : '此模型尚未接入生成，请选择已支持的模型。', 'model');
-  if (!image && connectionReady && model && models?.videoRules && !rule) add('video-configuration','此型号尚未配置可用的视频协议，请先完成型号接入。','model');
-  if (!image && rule && (!rule.modes.includes(mode) || !validVideoReferences(rule,mode,draft.inputAssets))) {
-    if(!rule.modes.includes(mode))add('video-mode','此型号不支持当前视频模式，请选择已配置支持的模式。','model');
-    else if(draft.inputAssets.length>rule.referenceLimits[mode].max)add('video-reference-limit',`此型号当前模式最多支持 ${rule.referenceLimits[mode].max} 张参考图，请明确移除多余图片。`,'review-references');
+  if (!image && connectionReady && model && models?.videoRules && (!rawRule || rawRule.modes.includes(mode)&&!rule)) add('video-configuration','此型号尚未配置可用的视频协议，请先完成型号接入。','model');
+  if (!image && rawRule && !rawRule.modes.includes(mode)) add('video-mode','此型号不支持当前视频模式，请选择已配置支持的模式。','model');
+  if (!image && rule && !validVideoReferences(rule,mode,draft.inputAssets)) {
+    if(draft.inputAssets.length>rule.referenceLimits[mode].max)add('video-reference-limit',`此型号当前模式最多支持 ${rule.referenceLimits[mode].max} 张参考图，请明确移除多余图片。`,'review-references');
     else if(draft.inputAssets.length<rule.referenceLimits[mode].min&&draft.inputAssets.length>=expectedCount)add('video-reference-minimum',`此型号当前模式至少需要 ${rule.referenceLimits[mode].min} 张参考图。`,'add-references');
   }
   if (workNameError(draft.workName || '')) add('work-name',workNameError(draft.workName || ''));
@@ -65,7 +66,7 @@ export function generationPlan(draft: Draft, connection: ConnectionSummary | nul
     add('image-parameters', '草稿保留了当前能力未确认的图片规格，请核对后明确调整。', 'parameters');
   // Without a matching capability, report that missing evidence rather than inventing parameter errors.
   if (!image && rule && videoConfiguration && !validVideoParameters(rule, parameters,mode))
-    add('video-parameters', videoDurationHint(rule)+'请核对画面尺寸。', !validVideoSeconds(rule,parameters.seconds) ? 'duration' : 'parameters');
+    add('video-parameters', !rule.sendSize&&Object.hasOwn(parameters,'size')?'草稿保留了旧尺寸参数，请明确移除后生成。':videoDurationHint(rule)+(rule.sendSize?'请核对画面尺寸。':''), !validVideoSeconds(rule,parameters.seconds) ? 'duration' : 'parameters');
   if (!image && capability && !videoConfiguration && (parameters.seconds !== capability.parameters.seconds || parameters.size !== capability.parameters.size || Object.keys(parameters).some(key => !(typeof capability.parameters.size === 'string' ? ['seconds', 'size'] : ['seconds']).includes(key))))
     add('historical-parameters', '历史规格与当前能力不一致，未自动修改，请核对草稿。', 'parameters');
   const blocked = issues[0]?.message || '';

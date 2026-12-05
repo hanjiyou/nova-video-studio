@@ -1,9 +1,12 @@
 {
   "provider": "opensosen",
   "baseUrl": "https://newapi.opensosen.com/v1",
-  "version": "video-profiles-20261120-v2",
+  "version": "video-profiles-20261205-v4",
   "videoDefaults": {
     "profile": "openai-video-multipart-v1",
+    "modeProfiles": {
+      "video.single_reference": "openai-video-json-image-string-size-v1"
+    },
     "minSeconds": 1,
     "maxSeconds": null,
     "defaultSeconds": 2,
@@ -73,6 +76,42 @@
   },
   "classification": { "videoPatterns": ["^(grok-imagine-video(?:-|$)|sora(?:-|$)|veo(?:-|$))"] },
   "profiles": {
+    "openai-video-json-image-string-size-v1": {
+      "driver": "openai-video-json-image-string-size-v1",
+      "modes": ["video.single_reference"],
+      "referenceSize": "1280x720",
+      "sendSize": false,
+      "sizeOptional": false,
+      "sizes": [],
+      "defaultSize": null,
+      "referenceLimits": {
+        "video.single_reference": { "min": 1, "max": 1 }
+      }
+    },
+    "openai-video-json-image-string-v1": {
+      "driver": "openai-video-json-image-string-v1",
+      "modes": ["video.single_reference"],
+      "sendSize": false,
+      "sizeOptional": false,
+      "sizes": [],
+      "defaultSize": null,
+      "referenceLimits": {
+        "video.single_reference": { "min": 1, "max": 1 }
+      }
+    },
+    "openai-video-json-reference-images-v1": {
+      "driver": "openai-video-json-reference-images-v1",
+      "modes": ["video.single_reference"],
+      "referenceAspectRatio": "16:9",
+      "referenceResolution": "720p",
+      "sendSize": false,
+      "sizeOptional": false,
+      "sizes": [],
+      "defaultSize": null,
+      "referenceLimits": {
+        "video.single_reference": { "min": 1, "max": 1 }
+      }
+    },
     "openai-video-multipart-v1": {
       "driver": "openai-video-multipart-v1",
       "modes": [

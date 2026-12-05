@@ -1,0 +1,102 @@
+{
+  "status": "prepared_offline_checks_passed",
+  "preparedAt": "2026-12-03T06:50:35.642Z",
+  "productionProtocolDefaultChangedByThisWorker": false,
+  "productionFilesWrittenByThisWorker": false,
+  "realCredentialsReadByThisWorker": false,
+  "externalRequestsByThisWorker": 0,
+  "actualGenerationPerformed": false,
+  "dispatchLedgerExists": false,
+  "historicalShapeSupported": true,
+  "historicalExactWireCaptured": false,
+  "currentModelUpstreamVerified": false,
+  "expectedBody": {
+    "model": "grok-imagine-video-1.5",
+    "duration": 2,
+    "aspect_ratio": "16:9",
+    "resolution": "720p",
+    "reference_images": "one url object containing the original PNG data URL; value deliberately omitted"
+  },
+  "integration": {
+    "profile": "openai-video-json-reference-images-v1",
+    "usesActualProductionDriverAndHost": true,
+    "originalWeakMapContextPreserved": true,
+    "comparesWithStrictHistoricalGolden": true,
+    "defaultProductionProfile": "openai-video-multipart-v1"
+  },
+  "checks": {
+    "syntax": "passed",
+    "node": {
+      "passed": 14,
+      "total": 14
+    },
+    "electron": {
+      "passed": 14,
+      "total": 14,
+      "electronVersion": "43.4.0",
+      "nodeVersion": "24.18.1"
+    },
+    "repeatedCasesNotAdditive": true
+  },
+  "executionGates": {
+    "offlinePreparation": "--preflight-only uses only a synthetic credential, fixed synthetic scope, and fresh offline profile",
+    "paidExecution": "--execute --json-candidate-authorized requires a new explicit user authorization before operator invocation",
+    "maximumPostsPerLedger": 1,
+    "noAutomaticFallback": true
+  },
+  "files": [
+    {
+      "name": "run.cjs",
+      "sha256": "630bb628552448650df8d5959643eee06c3d05252f86c02bf9001a161ed18371"
+    },
+    {
+      "name": "candidate-protocol.cjs",
+      "sha256": "ac8cda83782c9b8e55cf1f4ddd9e6d70689facc8b4906ed29bd9f741b254fa39"
+    },
+    {
+      "name": "candidate-safe-response.cjs",
+      "sha256": "0679a56cf95299c024d8a8bf7c8dc35d5984c8903b40805d06a2c6feb1d5f025"
+    },
+    {
+      "name": "probe-diagnostics.cjs",
+      "sha256": "623d45e730204737f079d6b116aa21d90352f4689c8fb2c49a10823f0722a375"
+    },
+    {
+      "name": "local-check.cjs",
+      "sha256": "5d0ddaaee051bd8d2a0e20f3b07d4541a85b7c792eedeadc92eba5897c8d8442"
+    },
+    {
+      "name": "source-linkage.json",
+      "sha256": "b31ed8f407fd71e2dc63a29a07c0d753b315dc9c443f8f4046b69194197fa9e2"
+    }
+  ],
+  "productionSourceDependencies": [
+    {
+      "name": "backend/connections/video-rules.js",
+      "sha256": "4556e0ccaebfee677e3b365975cb7521f0f6ccac95c7e33422754aaca3cefa20"
+    },
+    {
+      "name": "backend/connections/model-rules.json",
+      "sha256": "0b8dc52fafab2fd504542b1bf130d580bd96f98f638fa3b3a2cf12544bf92523"
+    },
+    {
+      "name": "backend/plugins/opensosen-video/index.js",
+      "sha256": "96c2111ee7d91caa84573ecac4bb631eb54c2f263c6b6cdb13fdd8aee54e88e0"
+    },
+    {
+      "name": "backend/plugin-runtime/request-body.js",
+      "sha256": "0d0ac5cd54c11cd0474a6b5a08fd52ef3d46c51b7e019d4b480ce9510ae9bfeb"
+    },
+    {
+      "name": "backend/tasks/video-policy.js",
+      "sha256": "2cf8c77d28781be29106c0427bec79494864388b71dcd7bd872c23774ff05b2d"
+    }
+  ],
+  "limitations": [
+    "No current-model upstream JSON acceptance is claimed.",
+    "Historical linkage is supported but is not a raw original wire capture or verified two-reference influence.",
+    "16:9 and 720p are explicitly requested; this is not service-default sizing.",
+    "Only one reference is supported.",
+    "No production configuration, user database, credentials, historical artifacts, or earlier runner was changed."
+  ]
+}

@@ -4,7 +4,7 @@ const { controlledVideoTextValidation } = require('../../tasks/controlled-video-
 const multiReference = require('../../tasks/multi-reference-policy');
 const { MAX_VIDEO_REFERENCE_ASSETS } = require('../../storage/application-limits');
 const videoPolicy = require('../../tasks/video-policy');
-const {RULES,LEGACY,videoRule,validReferences}=require('../../connections/video-rules');
+const {RULES,LEGACY,JSON_REFERENCE_DRIVER,JSON_IMAGE_DRIVER,JSON_IMAGE_SIZE_DRIVER,ruleForMode,videoRule,validReferences}=require('../../connections/video-rules');
 const BASE_URL = 'https://newapi.opensosen.com/v1';
 const MODELS = [...new Set([...LEGACY.driverModels,...Object.keys(RULES.models).filter(model=>videoRule(model))])];
 function failure(code) { return Object.assign(new Error(code === 'CAPABILITY_UNVERIFIED' ? '当前服务、模型与模式组合缺少协议证据。' : '视频输入无效。'), { code, statusCode: 400 }); }
@@ -26,9 +26,20 @@ function validate(context) {
         parameters.size !== '1280x720' || Object.keys(parameters).some(key => !['seconds', 'size'].includes(key)))) throw failure('INPUT_INVALID');
     if (input.some(item => !['image/png', 'image/jpeg'].includes(item.mimeType))) throw failure('INPUT_INVALID');
 }
-/** Descriptors contain references only; the host appends original files in this exact order. */
+/** Descriptors contain asset identities only; the host supplies original bytes. */
 function buildSubmit(context) {
     validate(context);
+    const rule=ruleForMode(videoPolicy.contextRule(context),context.mode);
+    if([JSON_IMAGE_DRIVER,JSON_IMAGE_SIZE_DRIVER].includes(rule?.profile)) return {method:'POST',url:context.baseUrl+'/videos',encoding:rule.profile,
+        json:{model:context.model,prompt:context.fields.prompt,duration:context.parameters.seconds,
+            ...(rule.profile===JSON_IMAGE_SIZE_DRIVER?{size:rule.referenceSize}:{})},
+        references:context.inputAssets.map(item=>({assetId:item.assetId,mimeType:item.mimeType})),
+        auth:{connectionVersionId:context.connectionVersionId}};
+    if(rule?.profile===JSON_REFERENCE_DRIVER) return {method:'POST',url:context.baseUrl+'/videos',encoding:JSON_REFERENCE_DRIVER,
+        json:{model:context.model,prompt:context.fields.prompt,duration:context.parameters.seconds,
+            aspect_ratio:rule.referenceAspectRatio,resolution:rule.referenceResolution},
+        references:context.inputAssets.map(item=>({assetId:item.assetId,mimeType:item.mimeType})),
+        auth:{connectionVersionId:context.connectionVersionId}};
     const parts = [
         { kind: 'field', name: 'model', value: context.model },
         { kind: 'field', name: 'prompt', value: context.fields.prompt },

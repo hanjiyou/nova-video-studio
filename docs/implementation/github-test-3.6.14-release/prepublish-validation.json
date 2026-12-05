@@ -1,0 +1,79 @@
+{
+  "checkedAt": "2026-12-05T07:31:01.7358472Z",
+  "purpose": "User-authorized packaged resolution gate before commit and publish",
+  "targetRelease": "3.6.14",
+  "localPackage": {
+    "version": "3.6.14-local.2",
+    "identity": "Nova Studio Editor Preview",
+    "source": "ec1afc838c4883d63f0cf5a9400ed988ba193453 plus reviewed scoped overlay",
+    "installerBytes": 557640507,
+    "installerSha256": "6cc2ad5d38de18f3d75d481e6fc67052a298f0a53888bd23146970bbc3ac099e",
+    "standardRuntimeChecksPassed": 7,
+    "scopedPackageChecksPassed": 30,
+    "independentAcceptanceCopyChecksPassed": 29,
+    "acceptanceCopyExecutableAndAsarMatched": true,
+    "initialBuildFailure": "Final attempt directory rename returned Windows EPERM after installer completion",
+    "recovery": "Verified owned paths and unchanged complete output, finalized directory rename, then passed original verifier; no rebuild or package edit"
+  },
+  "liveAcceptance": {
+    "passed": true,
+    "model": "grok-imagine-video-1.5",
+    "mode": "video.single_reference",
+    "requestedSeconds": 2,
+    "wire": {
+      "generationPosts": 1,
+      "blockedAdditionalPosts": 0,
+      "bodyVerified": true,
+      "fields": [
+        "model",
+        "prompt",
+        "duration",
+        "size",
+        "image"
+      ],
+      "duration": 2,
+      "size": "1280x720",
+      "imageSha256": "06ff824e694a5de3398b116d35b502a7b7b5451a25474cd9111649b8c58c6793",
+      "imageBytes": 2681621,
+      "route": "cn"
+    },
+    "uiClicks": 1,
+    "localTaskCreates": 1,
+    "actualMedia": {
+      "width": 1168,
+      "height": 768,
+      "durationSeconds": 2.0416666666666665,
+      "byteLength": 2070197,
+      "sha256": "db1474d0f3ff91fb8d63ac1ad5fd017145c89b164f51950822d1cb096911e844",
+      "decodedFrames": 49
+    },
+    "playback": {
+      "ready": true,
+      "width": 1168,
+      "height": 768,
+      "duration": 2.041667,
+      "currentTimeBefore": 0.000636,
+      "currentTimeAfter": 0.660148,
+      "advanced": true,
+      "paused": false,
+      "errorCode": null,
+      "decodedFrames": 20
+    },
+    "instrumentationCleanup": {
+      "restored": true,
+      "deferred": false
+    },
+    "encryptedPreviewCredentialReused": true,
+    "originalInstalledVaultRead": false,
+    "originalInstalledProfileChanged": false,
+    "generationPostCount": 1,
+    "exactRequestedSizeMatched": false,
+    "acceptedHigherResolution": true
+  },
+  "limitations": [
+    "One original-image, 2-second sample on grok-imagine-video-1.5/cn; does not prove other models, durations or geometry",
+    "Actual output 1168x768; requested 1280x720 and portrait control are not verified",
+    "Local preview identity is not the release artifact; GitHub Test will be built independently from clean reviewed commit",
+    "Installer not executed; no installation or in-place upgrade acceptance"
+  ]
+}

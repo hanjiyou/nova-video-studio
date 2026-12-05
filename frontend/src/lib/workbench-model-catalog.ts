@@ -1,12 +1,14 @@
 import rules from '../../../backend/connections/model-rules.json';
 import { classify } from '../../../backend/connections/model-catalog';
-import { videoRule as resolveVideoRule, validParameters, validReferences } from '../../../backend/connections/video-rules';
+import { videoRule as resolveVideoRule, ruleForMode, validParameters, validReferences } from '../../../backend/connections/video-rules';
 import { sameConnectionTransport, type ConnectionModels, type ConnectionSummary, type CapabilitySummary } from './connection-client';
-export type VideoRule = {profile:string;modes:string[];referenceLimits:Record<string,{min:number;max:number}>;minSeconds:number;maxSeconds:number|null;defaultSeconds:number;sendSize:boolean;sizeOptional?:boolean;sizes:string[];defaultSize:string|null;centsPerSecond:number|null;submissionEnabled:boolean};
-export function videoRule(model:string,connection:ConnectionSummary|null,models?:ConnectionModels|null):VideoRule|null {
+export type VideoRule = {profile:string;modes:string[];referenceLimits:Record<string,{min:number;max:number}>;minSeconds:number;maxSeconds:number|null;defaultSeconds:number;sendSize:boolean;sizeOptional?:boolean;sizes:string[];defaultSize:string|null;referenceSize?:string;centsPerSecond:number|null;submissionEnabled:boolean;modeProfiles?:Record<string,VideoRule>};
+export function videoRule(model:string,connection:ConnectionSummary|null,models?:ConnectionModels|null,mode?:string):VideoRule|null {
   if(!connection)return null;
-  if(models?.videoRules){if(!sameConnectionTransport(connection,models))return null;return Object.hasOwn(models.videoRules,model)?models.videoRules[model]:null;}
-  return resolveVideoRule(model,connection) as VideoRule|null;
+  let rule:VideoRule|null;
+  if(models?.videoRules){if(!sameConnectionTransport(connection,models))return null;rule=Object.hasOwn(models.videoRules,model)?models.videoRules[model]:null;}
+  else rule=resolveVideoRule(model,connection) as VideoRule|null;
+  return mode?ruleForMode(rule,mode) as VideoRule|null:rule;
 }
 export function configuredVideo(capability:CapabilitySummary|undefined,version=rules.version) {return capability?.evidenceVersion===version && capability.evidenceLevel==='unverified' && capability.configurationCurrent!==false;}
 export function validVideoSeconds(rule:VideoRule,seconds:unknown):seconds is number {return Number.isSafeInteger(seconds)&&Number(seconds)>=rule.minSeconds&&(rule.maxSeconds===null||Number(seconds)<=rule.maxSeconds);}

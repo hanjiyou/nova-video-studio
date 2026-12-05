@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-03",
+  "scope": "One explicitly authorized 2-second portrait 1080x1920 single-image JSON candidate test",
+  "userStatement": "那你测试生成一下 1080x1920",
+  "model": "grok-imagine-video-1.5",
+  "route": "cn",
+  "submitUrl": "https://newapi.opensosen.cn/v1/videos",
+  "candidateId": "opensosen-json-input-reference-portrait1080-20261203-v1",
+  "wireEncoding": "json",
+  "requestFields": [
+    "model",
+    "prompt",
+    "seconds",
+    "size",
+    "input_reference"
+  ],
+  "requested": {
+    "seconds": "2",
+    "secondsWireType": "string",
+    "size": "1080x1920",
+    "references": 1,
+    "referenceEncoding": "input_reference_data_url"
+  },
+  "referenceBytesPreserved": true,
+  "referenceSha256": "06ff824e694a5de3398b116d35b502a7b7b5451a25474cd9111649b8c58c6793",
+  "sourceIntegration": "Actual multipart driver descriptor converted by an isolated adapter, then actual generic JSON request-body builder; not the production six-field JSON reference_images profile",
+  "offlineChecks": {
+    "syntaxFiles": 4,
+    "nodeConstructionPassed": true,
+    "electronSyntheticPreflightExitCode": 0,
+    "offlineRealCredentialsRead": false,
+    "offlineNetworkRequests": 0,
+    "parentSourceReviewPassed": true
+  },
+  "generationPosts": 1,
+  "maxGenerationPosts": 1,
+  "submit": {
+    "httpStatus": 400,
+    "elapsedMs": 22965,
+    "requestId": "202612030821136301802768268d9d6bxFVKMxk",
+    "errorCode": "plugin_usage_invalid",
+    "safeErrorMessage": "plugin usage enum is not an allowed value",
+    "upstreamTaskIdPresent": false
+  },
+  "state": "submit_rejected",
+  "videoProduced": false,
+  "actualWidth": null,
+  "actualHeight": null,
+  "requestedResolutionVerified": false,
+  "paidFallbackOrResubmission": false,
+  "billingOutcome": "not independently verified",
+  "interpretation": "This five-field JSON request was rejected. It does not establish whether 1080x1920 itself is unsupported, and does not negate the prior user-accepted six-field reference_images sample.",
+  "comparisonLimitation": "This test changes the reference/duration field shape as well as requesting explicit size; it is not an isolated resolution-only comparison.",
+  "sourceFiles": [
+    {
+      "name": "candidate-protocol.cjs",
+      "sha256": "bb3a5fb1cb46f07c3c67ebcad8d12f15372288bb87b87432bf7319de2d755b46"
+    },
+    {
+      "name": "candidate-safe-response.cjs",
+      "sha256": "0679a56cf95299c024d8a8bf7c8dc35d5984c8903b40805d06a2c6feb1d5f025"
+    },
+    {
+      "name": "probe-diagnostics.cjs",
+      "sha256": "623d45e730204737f079d6b116aa21d90352f4689c8fb2c49a10823f0722a375"
+    },
+    {
+      "name": "run.cjs",
+      "sha256": "1c2d44c2af110b10271df52b58bd4ffa7e9930c8fe10b7b7cee43de095a3cd71"
+    }
+  ],
+  "productionDefaultChanged": false,
+  "userConnectionChanged": false,
+  "installedApplicationChanged": false,
+  "committed": false,
+  "published": false,
+  "runnerExited": true,
+  "originalUnknownIntentStillUnknown": true
+}

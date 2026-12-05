@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-03",
+  "scope": "Fixed safe explanation for explicit upstream JSON-object format rejection; no request protocol change",
+  "files": [
+    {
+      "file": "backend/tasks/upstream-rejection-reason.js",
+      "bytes": 1597,
+      "sha256": "db3fac8abf2c3d8de7e806736221d955730d324001ead97a70b4656b927445aa"
+    },
+    {
+      "file": "backend/tasks/plugin-adapter.js",
+      "bytes": 11985,
+      "sha256": "2d6ab91b16fc9db7ddac5183748ad47d4e8dfed53ff8917e0af5390e34f67fb3"
+    },
+    {
+      "file": "backend/tasks/service.js",
+      "bytes": 68019,
+      "sha256": "f641fb011f3758ee735a3f80fea1fc0e87679e4b8c01593190e68bed8624b33f"
+    },
+    {
+      "file": "backend/test/upstream-rejection-reason.test.js",
+      "bytes": 7305,
+      "sha256": "95e1f4a20db353557c041635917c8ee11ffae606592a2dd700d1eb3661a99f5f"
+    },
+    {
+      "file": "backend/test/workbench-b1-http.test.js",
+      "bytes": 25349,
+      "sha256": "6cf3c7c3a70b3638235aef5bda67353a9b4ebc49ac0385bb9a38b6f8191edf61"
+    }
+  ],
+  "relatedRegressionBeforeFinalWording": {
+    "passed": 102,
+    "failed": 0,
+    "skipped": 0,
+    "log": "related-backend.log"
+  },
+  "finalFocused": {
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "log": "focused-final.log"
+  },
+  "finalHttp": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "log": "http-final.log"
+  },
+  "syntaxChecks": 5,
+  "diffCheckExit": 0,
+  "realGenerationRequests": 0,
+  "realCredentialsRead": false,
+  "protocolFilesChanged": false,
+  "committed": false
+}

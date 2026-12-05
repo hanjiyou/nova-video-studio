@@ -7,6 +7,7 @@ const executor = require('../plugin-runtime/executor');
 const { containsCredential } = require('../connections/redaction');
 const { buildRequestInit } = require('../plugin-runtime/request-body');
 const { isQueryableUpstreamTaskId, encodeUpstreamTaskId } = require('../plugin-runtime/upstream-id');
+const { submitRejectionReason } = require('./upstream-rejection-reason');
 function failure(code, fields = {}) { return Object.assign(new Error(code), { code, ...fields }); }
 function credentialFree(value, key) {
     if (containsCredential(typeof value === 'string' ? value : JSON.stringify(value), key)) throw failure('RESPONSE_CREDENTIAL_REDACTED', { credentialRedacted: true });
@@ -78,6 +79,9 @@ function createPluginAdapter(plugin, { readAsset, getAsset, validateCapability, 
                 httpStatus: response.status, retryAfter: response.headers.get('retry-after'), transmission: 'response_received',
                 modelUnavailable: !polling && modelRejected(payload,response.status),
                 definiteRejection: !polling && response.status >= 400 && response.status < 500 && (Boolean(payload?.error || payload?.message || payload?.msg)||modelRejected(payload,response.status)),
+                ...(!polling && plugin.id === 'opensosen-video' && routing.isBuiltin(context) && context.protocol === 'openai' &&
+                    ['video.text', 'video.single_reference', 'video.dual_reference', 'video.multi_reference'].includes(context.mode) ?
+                    { upstreamReason: submitRejectionReason(text) } : {}),
             });
             return payload;
         } finally { clearTimeout(timer); context.signal?.removeEventListener('abort', abort); }

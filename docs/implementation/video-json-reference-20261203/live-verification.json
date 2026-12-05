@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-03",
+  "scope": "One explicitly authorized current-model single-image JSON generation, full media decode and visual first/end-frame review",
+  "generationPosts": 1,
+  "model": "grok-imagine-video-1.5",
+  "profile": "openai-video-json-reference-images-v1",
+  "route": "cn",
+  "requestFields": [
+    "model",
+    "prompt",
+    "duration",
+    "aspect_ratio",
+    "resolution",
+    "reference_images"
+  ],
+  "referenceBytesPreserved": true,
+  "referenceSha256": "06ff824e694a5de3398b116d35b502a7b7b5451a25474cd9111649b8c58c6793",
+  "requested": {
+    "seconds": 2,
+    "aspectRatio": "16:9",
+    "resolution": "720p"
+  },
+  "submit": {
+    "httpStatus": 200,
+    "requestId": "202612030715157189215888268d9d6Z7bIc2qA",
+    "elapsedMs": 5576,
+    "upstreamTaskIdSha256": "9fe4f1414f859026634932e6fa724a6026c24c99403d92cf07243a9510f441de"
+  },
+  "remoteStatus": "completed",
+  "downloadHttpStatus": 200,
+  "actualMedia": {
+    "bytes": 1468370,
+    "mimeType": "video/mp4",
+    "demuxer": "mov",
+    "kind": "video",
+    "width": 848,
+    "height": 480,
+    "durationSeconds": 2.0416666666666665,
+    "sha256": "b430f6020bac59c89230625ad71593d9d1367ea117e3ac01aa5cc1e7af137c7d",
+    "decodedFrames": 49
+  },
+  "durationMatchesRequest": true,
+  "requestedResolutionMatched": false,
+  "upstreamAcceptanceVerified": true,
+  "fullMediaDecodePassed": true,
+  "firstFramePreserved": false,
+  "referenceConditioningVerified": false,
+  "visualObservations": [
+    "At frame zero the girl already faces forward instead of remaining back-facing as in the reference.",
+    "The boy wears dark-blue shorts instead of the reference beige shorts.",
+    "Both figures move toward the center and their spacing/composition differs substantially.",
+    "End frame confirms animated character/hair/skirt/wave changes, but it does not establish causal reference-image conditioning."
+  ],
+  "interpretation": "User manual visual acceptance passes this single-image generation sample. Original first-frame differences and actual 848x480 output remain recorded; requested 720p is not considered met. No default activation, further generation or delivery was performed.",
+  "defaultProtocolChanged": false,
+  "userConnectionChanged": false,
+  "installedApplicationChanged": false,
+  "extraGenerationRequests": 0,
+  "originalUnknownIntentStillUnknown": true,
+  "visualEvidence": {
+    "frameZero": "Stored only in the local generated-video evidence directory",
+    "frameEnd": "Stored only in the local generated-video evidence directory",
+    "originalMediaAndPrivatePromptCommitted": false
+  },
+  "previousReviewInterpretation": "JSON submission and task-to-download work. Requested 720p and preservation of the supplied first-frame composition did not pass. Reference fields may be ignored or weakly applied; that cannot be decided from this one prompted sample. Do not mark the image-conditioned protocol application-verified or activate it by default.",
+  "userVisualAcceptance": {
+    "accepted": true,
+    "method": "user_manual_visual_review",
+    "recordedAt": "2026-12-03T07:29:08.696Z",
+    "userStatement": "算成功啊，毕竟大体和图片是一样的",
+    "criterion": "For this sample, overall resemblance to the supplied scene and figures is sufficient; exact first-frame replication is not required.",
+    "scope": "grok-imagine-video-1.5, cn, one original-image JSON request, duration 2 seconds",
+    "strictFirstFrameRequiredForThisSample": false,
+    "requested720pAcceptedAsMet": false
+  },
+  "referenceConditioningVerifiedMeaning": "Controlled causal isolation was not performed. The user separately accepted this sample by visual resemblance; the existing technical flag does not negate that manual acceptance."
+}

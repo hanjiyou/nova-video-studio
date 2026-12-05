@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-03",
+  "scope": "Inactive, explicitly selected JSON reference_images profile; default multipart remains unchanged",
+  "profile": "openai-video-json-reference-images-v1",
+  "activeByDefault": false,
+  "mode": "video.single_reference",
+  "referenceAspectRatio": "16:9",
+  "referenceResolution": "720p",
+  "files": [
+    {
+      "file": "backend/connections/video-rules.js",
+      "bytes": 6178,
+      "sha256": "4556e0ccaebfee677e3b365975cb7521f0f6ccac95c7e33422754aaca3cefa20"
+    },
+    {
+      "file": "backend/connections/model-rules.json",
+      "bytes": 3172,
+      "sha256": "0b8dc52fafab2fd504542b1bf130d580bd96f98f638fa3b3a2cf12544bf92523"
+    },
+    {
+      "file": "backend/plugins/opensosen-video/index.js",
+      "bytes": 7195,
+      "sha256": "96c2111ee7d91caa84573ecac4bb631eb54c2f263c6b6cdb13fdd8aee54e88e0"
+    },
+    {
+      "file": "backend/plugin-runtime/request-body.js",
+      "bytes": 5951,
+      "sha256": "0d0ac5cd54c11cd0474a6b5a08fd52ef3d46c51b7e019d4b480ce9510ae9bfeb"
+    },
+    {
+      "file": "backend/test/video-json-reference-images.test.js",
+      "bytes": 15796,
+      "sha256": "9771cf953cc05f0c4bd8ab0c3d4cc39fa6dd2b1b1a37c9443f35e5801cb97d2b"
+    }
+  ],
+  "backendRelated": {
+    "passed": 90,
+    "failed": 0,
+    "skipped": 0,
+    "log": "backend-related.log"
+  },
+  "focusedCases": 9,
+  "frontendTypeScriptExitCode": 0,
+  "syntaxChecks": 4,
+  "jsonParsed": true,
+  "defaultAndOldModelRulesUnchanged": true,
+  "diffCheckExit": 0,
+  "realGenerationRequests": 0,
+  "realCredentialsRead": false,
+  "currentUserConnectionChanged": false,
+  "committed": false,
+  "published": false,
+  "actualNewModelImageInfluenceVerified": false
+}

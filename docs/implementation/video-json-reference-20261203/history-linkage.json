@@ -1,0 +1,64 @@
+{
+  "sources": [
+    {
+      "file": "generate-dialogue-video.mjs",
+      "bytes": 6893,
+      "sha256": "ff2e08f484ca8e0ffa6c3c3db05cb4046e3b2628d55d751105759cd26be4b8a4"
+    },
+    {
+      "file": "opensosen-media/server.mjs",
+      "bytes": 29664,
+      "sha256": "aae7e3d977c70e584c173d6265fcc813f360c7a37b0637e287f02940e1e0762c"
+    },
+    {
+      "file": "opensosen-media/http-worker.ps1",
+      "bytes": 3940,
+      "sha256": "813d5a82b4c1db6db46b9cc9f772e52b6cc90b62ba9e0d2cfbe8011ba0fba9dd"
+    },
+    {
+      "file": "dialogue-video/submitted-request.json",
+      "bytes": 391780,
+      "sha256": "444e48391b575a923e4629ca5f53bf3e281c567e2fc77ef41c6ec40c21d53bcc"
+    },
+    {
+      "file": "dialogue-video/job.json",
+      "bytes": 4941,
+      "sha256": "5d8d5d66dab58cc0ab795a4f65a2081b89ce2f9aa10317e87ab610f5ad1761d9"
+    }
+  ],
+  "sourceRoot": "C:/Users/Administrator/.codex/visualizations/2026/10/21/01a15e71-63d5-7d42-b848-53f2b376ab64",
+  "wireCapturePreserved": false,
+  "submittedRequestArchivedAfterSuccess": true,
+  "requestFields": [
+    "model",
+    "prompt",
+    "duration",
+    "aspect_ratio",
+    "resolution",
+    "reference_images"
+  ],
+  "historicalModel": "grok-imagine-video-1.5-6s",
+  "historicalDuration": 6,
+  "aspectRatio": "16:9",
+  "resolution": "720p",
+  "promptHashMatches": true,
+  "referenceCount": 2,
+  "references": [
+    {
+      "mimeType": "image/jpeg",
+      "bytes": 143866,
+      "sha256": "b5c2e9ee62d2e96e88b1ba380e8639203e762ee9dbcc19e6b81e34934e99ee3b"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "bytes": 148791,
+      "sha256": "e1ca24f148e87ff09012e65e031e8e16c356ef7ee4bd910b1273799f1cba5b4a"
+    }
+  ],
+  "acceptedIdMatchesCompleted": true,
+  "acceptedIdMatchesDownload": true,
+  "finalStatus": "completed",
+  "downloadBytes": 1924794,
+  "referenceInfluenceIndependentlyVerified": false,
+  "currentModelJsonGenerationVerified": false
+}

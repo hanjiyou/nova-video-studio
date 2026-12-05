@@ -345,8 +345,11 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             if (row(id).upstream_task_id) {pause(id,'accepted_response_unrecognized','REMOTE_STATUS_UNKNOWN');return;}
             const rejected = error.transmission === 'response_received' && error.definiteRejection === true && !row(id).upstream_task_id;
             const authenticationRejected = rejected && [401,403].includes(error.httpStatus);
+            const formatRejection = rejected && !authenticationRejected && !error.modelUnavailable &&
+                task.adapter_id === 'plugin:opensosen-video' && kind(task) === 'video' && routing.isBuiltin(auth) && auth.protocol === 'openai' &&
+                error.upstreamReason === 'json_object_required';
             if(rejected && error.modelUnavailable) void connections.modelRejected?.(JSON.parse(row(id).input_snapshot_json).connectionVersionId,auth.transportRoute)?.catch(()=>{});
-            setError(id, rejected ? 'failed' : 'submission_unknown', authenticationRejected ? 'AUTH_REJECTED' : rejected && error.modelUnavailable ? 'MODEL_UNAVAILABLE' : rejected ? 'REMOTE_REJECTED' : 'SUBMISSION_UNKNOWN', authenticationRejected ? 'credential' : 'submit', { pause_reason: rejected ? null : 'submission_unknown' }, { transmission: rejected ? 'response_received' : 'may_have_reached_upstream', ...(Number.isInteger(error.httpStatus) ? { httpStatus: error.httpStatus } : {}), ...(error.credentialRedacted ? { message: '上游错误包含连接凭据，已隐藏详情。' } : {}) });
+            setError(id, rejected ? 'failed' : 'submission_unknown', authenticationRejected ? 'AUTH_REJECTED' : rejected && error.modelUnavailable ? 'MODEL_UNAVAILABLE' : rejected ? 'REMOTE_REJECTED' : 'SUBMISSION_UNKNOWN', authenticationRejected ? 'credential' : 'submit', { pause_reason: rejected ? null : 'submission_unknown' }, { transmission: rejected ? 'response_received' : 'may_have_reached_upstream', ...(Number.isInteger(error.httpStatus) ? { httpStatus: error.httpStatus } : {}), ...(formatRejection ? { message: '上游拒绝请求格式，并报告需要 JSON 对象。请核对服务的视频协议或转发配置；不会自动重新创建。' } : {}), ...(error.credentialRedacted ? { message: '上游错误包含连接凭据，已隐藏详情。' } : {}) });
         }
     }
     async function pump() {

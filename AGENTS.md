@@ -78,7 +78,7 @@
 ## 6. 开发、审核与验证
 
 - 先明确受影响行为，做满足需求的最小完整修改，并为有风险的行为补回归测试；纯文档和低风险排版不必新建测试。
-- 前端用 Vitest，后端用 node:test，协议用隔离临时目录、假凭据、合成媒体和本地 loopback 服务。禁止测试默认访问真实生成服务。
+- 前端用 Vitest，后端用 node:test，桌面端自动化验收用独立目录 `tests/` 下的 Playwright（`playwright-core`）+ `node:test --test-concurrency=1` 串行驱动真实 Electron；协议与桌面测试统一使用隔离临时目录、假凭据、合成媒体和本地 loopback 模拟服务，禁止默认访问真实生成服务或读取真实用户资料。
 - 前端改动至少运行受影响测试及完整 TypeScript 检查；后端变更运行相关任务/存储/适配器测试。跨层变更覆盖 HTTP 边界；交付变更覆盖提交范围、续跑、来源绑定和发布门槛。
 - 常用命令如下，按影响范围选择；不要把只跑一个子集写成全量通过。
 
@@ -87,6 +87,7 @@
 | frontend | npx vitest run（可附受影响测试路径） |
 | frontend | npx tsc --noEmit --incremental false |
 | backend | node --test test/对应测试文件.test.js；全量时 npm test |
+| tests（独立依赖，不进入安装包） | npm --prefix tests ci；npm --prefix tests run test:self；npm --prefix tests run test:electron；指定免安装 EXE 时 npm --prefix tests run test:packaged（见 [tests/README.md](tests/README.md)） |
 | 仓库根目录 | node --test scripts/deliver.test.cjs scripts/windows-release.test.cjs scripts/windows-update.test.cjs |
 | 仓库根目录 | git diff --check |
 

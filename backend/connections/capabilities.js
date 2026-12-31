@@ -3,9 +3,11 @@ const { randomUUID } = require('node:crypto');
 const multiReference = require('../tasks/multi-reference-policy');
 const imagePolicy = require('../tasks/image-policy');
 const OPENSOSEN_URL = 'https://newapi.opensosen.com/v1';
+const TOAPIS_URL = 'https://api.toapis.cn/v1';
 const videoRules = require('./video-rules');
 const LEGACY_PRESET_MODELS = videoRules.LEGACY.presetModels;
 const PRESET_MODELS = Object.freeze([imagePolicy.POLICY.model,...Object.entries(videoRules.RULES.models).filter(([,rule])=>rule.preset).map(([model])=>model)]);
+const TOAPIS_PRESET_MODELS = Object.freeze(Object.entries(videoRules.TOAPIS_RULES.models).filter(([,rule])=>rule.preset).map(([model])=>model));
 const EVIDENCE_VERSION = 'opensosen-evidence-v1';
 const APPLICATION_EVIDENCE_VERSION = 'opensosen-application-evidence-2026-10-24-v1';
 const TEXT_VIDEO_EVIDENCE_VERSION = 'opensosen-text-video-evidence-2026-10-24-v1';
@@ -43,13 +45,17 @@ function normalizeBaseUrl(value) {
     }
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || /%2f|%5c/i.test(url.pathname))
         throw invalid();
-    let pathname = url.pathname.replace(/\/+$/, '').replace(/\/(?:images\/(?:generations|edits)|videos|models)$/, '');
+    let pathname = url.pathname.replace(/\/+$/, '').replace(/\/(?:images\/(?:generations|edits)|videos(?:\/generations)?|uploads\/images|models)$/, '');
     if (!pathname)
         pathname = '/v1';
     return url.origin + pathname;
 }
 function invalid() { return Object.assign(new Error('请输入不含凭据、查询或片段的HTTP(S)服务基础地址。'), { code: 'CONNECTION_URL_INVALID', statusCode: 400, connectionError: true }); }
 function seedCapabilities(db, provider, baseUrl) {
+    if (provider === 'toapis') {
+        seedVideoCapabilities(db, provider, baseUrl);
+        return;
+    }
     const insert = db.prepare(`INSERT OR IGNORE INTO model_capabilities(id,provider,base_url,model,mode,protocol,parameters_json,evidence_level,evidence_version,evidence_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`);
     for (const model of LEGACY_PRESET_MODELS) {
         const modes = model === LEGACY_PRESET_MODELS[0] ? ['image.text', 'image.reference'] : ['video.text', 'video.single_reference', 'video.dual_reference'];
@@ -67,9 +73,8 @@ function seedCapabilities(db, provider, baseUrl) {
         insert.run(randomUUID(), provider, baseUrl, capability.model, capability.mode, 'openai', JSON.stringify(capability.parameters),
             'application_verified', APPLICATION_EVIDENCE_VERSION, JSON.stringify(evidence), new Date().toISOString());
     }
-    const videoPolicy = require('../tasks/video-policy');
     // Keep old configured rows immutable, including their original UUIDs and evidence.
-    if (provider === videoRules.LEGACY.provider && baseUrl === videoRules.LEGACY.baseUrl) for (const [model, rule] of Object.entries(videoRules.LEGACY.models)) for (const mode of videoPolicy.MODES) {
+    if (provider === videoRules.LEGACY.provider && baseUrl === videoRules.LEGACY.baseUrl) for (const [model, rule] of Object.entries(videoRules.LEGACY.models)) for (const mode of videoRules.OPENSOSEN_MODES) {
         insert.run(randomUUID(),provider,baseUrl,model,mode,'openai',JSON.stringify(rule),'unverified',videoRules.LEGACY.version,
             JSON.stringify({sourceIds:[],applicationVerified:false,submissionPolicy:rule.submissionEnabled?'user-configured-video-parameters':'prepared-awaiting-validation',supplierMaximumReferences:null}),new Date().toISOString());
     }
@@ -101,9 +106,15 @@ function seedCapabilities(db, provider, baseUrl) {
 }
 function seedVideoCapabilities(db, provider, baseUrl, models) {
     const insert=db.prepare('INSERT OR IGNORE INTO model_capabilities(id,provider,base_url,model,mode,protocol,parameters_json,evidence_level,evidence_version,evidence_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
-    for (const [model,rule] of Object.entries(videoRules.videoRules({provider,baseUrl},models))) for (const mode of rule.modes)
-        insert.run(randomUUID(),provider,baseUrl,model,mode,'openai',JSON.stringify(rule),'unverified',videoRules.RULES.version,
-            JSON.stringify({sourceIds:[],applicationVerified:false,submissionPolicy:'configured-video-profile-v1',configuredProtocol:rule.profile,submissionEnabled:rule.submissionEnabled,supplierMaximumReferences:null}),new Date().toISOString());
+    const ruleVersion = videoRules.videoRuleVersionForScope({ provider, baseUrl });
+    for (const [model,rule] of Object.entries(videoRules.videoRules({provider,baseUrl},models))) {
+        const supplierMax = Number.isInteger(rule.supplierMaxReferences)
+            ? rule.supplierMaxReferences
+            : (provider === 'toapis' ? (rule.referenceLimits?.['video.multi_reference']?.max ?? null) : null);
+        for (const mode of rule.modes)
+            insert.run(randomUUID(),provider,baseUrl,model,mode,'openai',JSON.stringify(rule),'unverified',ruleVersion,
+                JSON.stringify({sourceIds:[],applicationVerified:false,submissionPolicy:'configured-video-profile-v1',configuredProtocol:rule.profile,submissionEnabled:rule.submissionEnabled,supplierMaximumReferences:supplierMax,...(rule.pricingVersion?{pricingVersion:rule.pricingVersion}:{})}),new Date().toISOString());
+    }
 }
 function seedMultiReferenceCapability(db, provider, baseUrl) {
     const { POLICY, PARAMETERS, EVIDENCE } = multiReference;
@@ -113,13 +124,14 @@ function seedMultiReferenceCapability(db, provider, baseUrl) {
 }
 function listCapabilities(db, provider, baseUrl) {
     const rows = db.prepare('SELECT * FROM model_capabilities WHERE provider=? AND base_url=?').all(provider, baseUrl);
-    rows.sort((a, b) => a.model.localeCompare(b.model) || a.mode.localeCompare(b.mode) || evidenceRank(b.evidence_level) - evidenceRank(a.evidence_level) || Number(b.evidence_version === imagePolicy.POLICY.evidenceVersion) - Number(a.evidence_version === imagePolicy.POLICY.evidenceVersion) || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+    const ruleVersion = videoRules.videoRuleVersionForScope({ provider, baseUrl });
+    rows.sort((a, b) => a.model.localeCompare(b.model) || a.mode.localeCompare(b.mode) || evidenceRank(b.evidence_level) - evidenceRank(a.evidence_level) || (provider === 'toapis' ? Number(b.evidence_version === ruleVersion) - Number(a.evidence_version === ruleVersion) : 0) || Number(b.evidence_version === imagePolicy.POLICY.evidenceVersion) - Number(a.evidence_version === imagePolicy.POLICY.evidenceVersion) || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
     const current = new Set();
     return rows.map(row => {
         const key = JSON.stringify([row.model, row.mode, row.protocol]), isCurrent = !current.has(key); current.add(key);
         return { capabilityVersionId: row.id, provider: row.provider, baseUrl: row.base_url, model: row.model, mode: row.mode, protocol: row.protocol,
             parameters: JSON.parse(row.parameters_json), evidenceLevel: row.evidence_level, evidenceVersion: row.evidence_version, evidence: JSON.parse(row.evidence_json), isCurrent,
-            ...(row.evidence_version===videoRules.RULES.version?{configurationCurrent:row.parameters_json===JSON.stringify(videoRules.videoRule(row.model,{provider,baseUrl}))}:{}) };
+            ...(row.evidence_version===ruleVersion?{configurationCurrent:row.parameters_json===JSON.stringify(videoRules.videoRule(row.model,{provider,baseUrl}))}:{}) };
     });
 }
-module.exports = { OPENSOSEN_URL, PRESET_MODELS, EVIDENCE_VERSION, APPLICATION_EVIDENCE_VERSION, APPLICATION_CAPABILITIES, TEXT_VIDEO_EVIDENCE_VERSION, TEXT_VIDEO_CAPABILITY, generationEvidenceVerified, normalizeBaseUrl, seedCapabilities, seedVideoCapabilities, listCapabilities };
+module.exports = { OPENSOSEN_URL, TOAPIS_URL, PRESET_MODELS, TOAPIS_PRESET_MODELS, EVIDENCE_VERSION, APPLICATION_EVIDENCE_VERSION, APPLICATION_CAPABILITIES, TEXT_VIDEO_EVIDENCE_VERSION, TEXT_VIDEO_CAPABILITY, generationEvidenceVerified, normalizeBaseUrl, seedCapabilities, seedVideoCapabilities, listCapabilities };

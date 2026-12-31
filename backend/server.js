@@ -20,6 +20,7 @@ const { createTaskService } = require('./tasks/service');
 const { createDownloadWorker } = require('./storage/download-worker');
 const { createPluginAdapter } = require('./tasks/plugin-adapter');
 const { createFlareImageAdapter } = require('./tasks/flare-image-adapter');
+const { createToapisVideoAdapter } = require('./tasks/toapis-video-adapter');
 const workbenchInput = require('./tasks/workbench-input');
 const { createConnectionService } = require('./connections/service');
 const { createConnectionHttp } = require('./connections/http');
@@ -1192,6 +1193,8 @@ function createDesktopImageTask(body, req) {
 function createDesktopPluginTask(body, req) {
   guardDesktopTaskInput(body);
   if (body.pluginId==='opensosen-video') throw createHttpError(400,'WORKBENCH_INPUT_REQUIRED','请使用带有能力版本和有序素材ID的工作台任务接口。');
+  const auth = connectionService.getAuth(body.connectionVersionId);
+  if (auth.provider === 'toapis') throw createHttpError(400,'WORKBENCH_INPUT_REQUIRED','ToAPIs 视频任务请使用工作台任务接口。');
   const plugin=pluginRegistry.getPlugin(body.pluginId);if(!plugin)throw createHttpError(404,'PLUGIN_NOT_FOUND','原插件未安装或加载失败。');
   const normalized=validateAndNormalizeInput(plugin,body);
   for (const field of plugin.uiSchema?.fields || plugin.schema?.fields || []) {if(['text','textarea'].includes(field.type) && Object.hasOwn(normalized.fields,field.key) && typeof body.fields?.[field.key]==='string') normalized.fields[field.key]=body.fields[field.key];}
@@ -1200,7 +1203,7 @@ function createDesktopPluginTask(body, req) {
   for (const url of normalized.mediaUrls) {const asset=workbenchStore.legacyAsset('plugin-media',String(url).split('/').pop());if(!asset)throw createHttpError(400,'ASSET_NOT_FOUND','参考素材必须来自受管导入。');inputAssets.push({assetId:asset.assetId,position:inputAssets.length,role:'reference'});}
   const snapshot=desktopSnapshot(body,{mode:'legacy.plugin',model:normalized.model,prompt:typeof normalized.fields.prompt==='string'?normalized.fields.prompt:'',parameters:{facets:normalized.facets,fields:normalized.fields},inputAssets,adapterId:'plugin:'+plugin.id,adapterVersion:plugin.manifest.version});
   const duplicate=taskService.findDuplicate(snapshot);if(duplicate)return duplicate;
-  const auth=connectionService.getAuth(body.connectionVersionId);pluginExecutor.assertUrlAllowed(plugin,auth.baseUrl+'/','API 基地址');
+  pluginExecutor.assertUrlAllowed(plugin,auth.baseUrl+'/','API 基地址');
   guardDesktopAdmission({...body,...auth},req);
   const taskId=taskService.enqueue({snapshot,mode:'plugin',request:{mode:'plugin',pluginId:plugin.id,pluginVersion:plugin.manifest.version,model:normalized.model,facets:normalized.facets,fields:normalized.fields,media:normalized.media}});
   return taskId; // enqueue stores the immutable input references in the same transaction
@@ -1210,31 +1213,45 @@ async function createWorkbenchTask(body, req) {
   workbenchStore.validateSubmissionInput(body);
   const plugin=pluginRegistry.getPlugin('opensosen-video');
   const selectedCapability=typeof body.capabilityVersionId==='string'?db.prepare('SELECT * FROM model_capabilities WHERE id=?').get(body.capabilityVersionId.toLowerCase()):null;
-  let snapshot=workbenchInput.snapshotFor(body,plugin?.manifest.version || 'unavailable',selectedCapability);
+  let resolvedAuth=null;
+  if (typeof body.connectionVersionId==='string') {
+    try { resolvedAuth = connectionService.getAuth(body.connectionVersionId); } catch { /* Missing/revoked key still allows duplicate replay below. */ }
+  }
+  let snapshot=workbenchInput.snapshotFor(body,plugin?.manifest.version || 'unavailable',selectedCapability,resolvedAuth);
   const prior=db.prepare('SELECT input_snapshot_json FROM tasks WHERE local_request_id=?').get(snapshot.localRequestId);
   if(prior){let saved;try{saved=JSON.parse(prior.input_snapshot_json);}catch{saved=null;}snapshot=require('./tasks/plugin-compatibility').replaySnapshot(snapshot,saved);}
   const duplicate=taskService.findDuplicate(snapshot);if(duplicate)return duplicate;
   const catalog=await connectionService.ensureModels(snapshot.connectionVersionId);
   const concurrentDuplicate=taskService.findDuplicate(snapshot);if(concurrentDuplicate)return concurrentDuplicate;
-  // Only a new intent is subject to current display preferences; existing IDs returned above remain replayable.
-  connectionService.assertModelDisplay(snapshot.connectionVersionId,snapshot.model,snapshot.mode.startsWith('image.')?'image':'video');
+  const mediaKind = snapshot.mode.startsWith('image.') ? 'image' : 'video';
   const listed=catalog.models.find(item=>item.model===snapshot.model);
-  if(catalog.modelsFetchedAt&&(!listed||listed.visibility==='absent'))throw createHttpError(400,'MODEL_UNAVAILABLE','当前服务未列出此型号，请刷新或选择其他型号。');
   const auth=connectionService.getAuth(snapshot.connectionVersionId);
+  if(auth.provider==='toapis'){
+    if(!catalog.modelsFetchedAt)throw createHttpError(400,'MODEL_UNAVAILABLE','ToAPIs 模型清单尚未成功核验，请先在设置中测试连接并刷新模型。');
+    if(catalog.validationState!=='verified')throw createHttpError(409,'CONNECTION_NOT_VERIFIED','ToAPIs 连接最近一次校验未通过，旧目录仅只读展示；请重新验证连接后再上传或生成。');
+    if(!listed||listed.visibility!=='visible'||!listed.authorizedCategories?.includes(mediaKind)||!listed.submissionEnabledByKind?.[mediaKind])throw createHttpError(400,'MODEL_UNAVAILABLE','所选型号不在当前 ToAPIs 授权目录或不支持当前媒体类型，请刷新或选择其他型号。');
+  }
+  // Only a new intent is subject to current display preferences; existing IDs returned above remain replayable.
+  connectionService.assertModelDisplay(snapshot.connectionVersionId,snapshot.model,mediaKind);
+  if(catalog.modelsFetchedAt&&(!listed||listed.visibility==='absent'))throw createHttpError(400,'MODEL_UNAVAILABLE','当前服务未列出此型号，请刷新或选择其他型号。');
   if (snapshot.mode.startsWith('image.') && !require('./tasks/image-policy').allowsNewSubmission(snapshot,auth)) throw createHttpError(400,'CAPABILITY_UNVERIFIED','当前图片型号或模式尚未开放提交。');
   if (snapshot.mode.startsWith('video.') && (!listed?.categories.includes('video') || !listed.submissionEnabledByKind.video || !require('./tasks/video-policy').allowsNewSubmission(snapshot,auth))) throw createHttpError(400,'CAPABILITY_UNVERIFIED','当前连接的视频协议或所选模式不可用；请核对模型分类和参数。');
   workbenchInput.validateInputs(snapshot,auth,workbenchStore);
   workbenchInput.validateCapability(db,snapshot,auth);
-  if (snapshot.mode.startsWith('video.') && !plugin) throw createHttpError(400,'ADAPTER_UNAVAILABLE','视频适配器不可用。');
+  if (snapshot.adapterId === 'plugin:opensosen-video' && !plugin) throw createHttpError(400,'ADAPTER_UNAVAILABLE','视频适配器不可用。');
   guardDesktopAdmission({...body,...auth},req);
   return taskService.enqueue({snapshot,mode:snapshot.mode,request:{mode:snapshot.mode,model:snapshot.model,fields:{prompt:snapshot.prompt},
-    ...(snapshot.mode.startsWith('video.')?{pluginId:plugin.id,pluginVersion:plugin.manifest.version}:{})}});
+    ...(snapshot.adapterId === 'plugin:opensosen-video' ? {pluginId:plugin.id,pluginVersion:plugin.manifest.version} : snapshot.adapterId === 'toapis-video' ? {provider:'toapis'} : {})}});
 }
 function resolveDesktopTaskAdapter(task) {
   const validateCapability=(snapshot,auth)=>workbenchInput.validateCapability(db,snapshot,auth);
   if (task.adapter_id==='opensosen-flare-image') {
     const version=require('./tasks/plugin-compatibility').compatibleImageVersion(task);
     return version?createFlareImageAdapter({validateCapability,version,readAsset:id=>workbenchStore.readAsset(id),getAsset:id=>workbenchStore.getAsset(id)}):null;
+  }
+  if (task.adapter_id==='toapis-video') {
+    try { return createToapisVideoAdapter({validateCapability,version:task.adapter_version,readAsset:id=>workbenchStore.readAsset(id)}); }
+    catch { return null; }
   }
   if (task.adapter_id?.startsWith('plugin:')) {const request=JSON.parse(task.request_json),plugin=require('./tasks/plugin-compatibility').compatiblePlugin(pluginRegistry.getPlugin(request.pluginId),task);return plugin?createPluginAdapter(plugin,
     plugin.id==='opensosen-video'?{readAsset:id=>workbenchStore.readAsset(id),getAsset:id=>workbenchStore.getAsset(id),validateCapability,
@@ -2944,11 +2961,11 @@ async function handleApi(req, res, pathname, searchParams) {
     if (desktopSession.isDesktopMode() && (apiPathname.startsWith('/api/nova/proxy/') || req.headers['x-nova-api-key'] || searchParams.has('apiKey'))) throw createHttpError(400,'DESKTOP_CREDENTIAL_INPUT_FORBIDDEN','桌面请求请使用连接版本。');
     if (await handleConnections(req,res,apiPathname)) return true;
     if (await handleStorage(req,res,apiPathname,searchParams)) return true;
-    const taskAction = apiPathname.match(/^\/api\/nova\/(?:tasks|plugin-tasks)\/([^/]+)\/(cancel|cancel-task|cancel-queued|continue-queued|stop-polling|resume-polling|attach-upstream-id|retry-download)$/);
+    const taskAction = apiPathname.match(/^\/api\/nova\/(?:tasks|plugin-tasks)\/([^/]+)\/(cancel|cancel-task|cancel-queued|continue-queued|stop-polling|resume-polling|attach-upstream-id|reconcile-business-id|retry-download)$/);
     if (taskService && taskAction) {
       if (req.method !== 'POST') { sendJson(res,405,{code:'TASK_METHOD_NOT_ALLOWED'});return true; }
       const input=await readJsonBody(req);
-      sendJson(res,200,{task:taskService.action(decodeURIComponent(taskAction[1]),taskAction[2],input)});return true;
+      sendJson(res,200,{task:await taskService.action(decodeURIComponent(taskAction[1]),taskAction[2],input)});return true;
     }
 
     if (req.method === 'GET' && apiPathname === '/api/nova/queue-status') {

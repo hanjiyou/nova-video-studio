@@ -38,8 +38,16 @@ export interface DownloadProgressDto {
   savedFileCount: number; overallReceivedBytes: number; overallTotalBytes: number | null; reusedBytes: number; completedBytes: number;
   elapsedMs: number; lastByteAt: string | null; startedAt: string | null; deadlineAt: string | null; timeoutSeconds: number; stalled: boolean;
 }
+export interface TaskBillingDto {
+  status: 'pending' | 'settled' | 'refunded';
+  credits?: string;
+  costUsd?: string;
+  usage?: { chargeType?: string; outputSeconds?: number; inputImages?: number; requests?: number; results?: number; billedTokens?: number };
+}
 export interface DurableTaskFields {
   workName?: string; submittedWorkName?: string; nameRevision?: number;
+  clientBusinessId?: string | null;
+  billing?: TaskBillingDto | null;
   /** Missing/null means this historical request did not record its route. */
   transportRoute?: TransportRouteSnapshot | null;
   revision?: number; acceptedAttemptId?: string; canRetryDownload?: boolean; recoveryKind?: string; recoveryReason?: string | null;
@@ -87,7 +95,7 @@ export interface WorkbenchTaskResponse extends DurableTaskFields {
   expiresAt: null;
   error?: string | null;
 }
-export type WorkbenchTaskAction = 'cancel' | 'cancel-queued' | 'continue-queued' | 'stop-polling' | 'resume-polling' | 'attach-upstream-id' | 'retry-download';
+export type WorkbenchTaskAction = 'cancel' | 'cancel-queued' | 'continue-queued' | 'stop-polling' | 'resume-polling' | 'attach-upstream-id' | 'reconcile-business-id' | 'retry-download';
 export class WorkbenchTaskActionError extends Error {
   constructor(public code: string, message: string, public statusCode: number, public notBeforeAt?: string) { super(message); this.name = 'WorkbenchTaskActionError'; }
 }
@@ -111,7 +119,7 @@ export interface WorkbenchTaskInput {
   localRequestId: string;
   connectionVersionId: string;
   capabilityVersionId: string;
-  mode: 'image.text' | 'image.reference' | 'video.text' | 'video.single_reference' | 'video.dual_reference' | 'video.multi_reference';
+  mode: 'image.text' | 'image.reference' | 'video.text' | 'video.single_reference' | 'video.dual_reference' | 'video.first_last_frame' | 'video.multi_reference';
   model: string;
   prompt: string;
   parameters: Record<string, string | number | boolean>;

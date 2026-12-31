@@ -1,4 +1,8 @@
 {
   "maxReferenceAssets": 32,
-  "maxVideoReferenceAssets": 7
+  "maxVideoReferenceAssets": 7,
+  "providerMaxVideoReferenceAssets": {
+    "opensosen": 7,
+    "toapis": 9
+  }
 }

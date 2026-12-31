@@ -1,0 +1,319 @@
+{
+  "provider": "toapis",
+  "baseUrl": "https://api.toapis.cn/v1",
+  "protocol": "openai",
+  "version": "toapis-video-20261230-v3",
+  "pricingVersion": "toapis-h3-cny-20261229-v1",
+  "pricingSnapshotDate": "2026-12-29",
+  "adapterId": "toapis-video",
+  "adapterVersion": "1.0.0",
+  "profile": "toapis-video-h3-v1",
+  "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+  "imageConstraints": {
+    "mimeTypes": ["image/png", "image/jpeg"],
+    "maxBytes": 30000000,
+    "minWidth": 256,
+    "maxWidth": 5760,
+    "minHeight": 256,
+    "maxHeight": 5760,
+    "minAspectRatio": 0.4,
+    "maxAspectRatio": 2.5
+  },
+  "models": {
+    "MiniMax-H3": {
+      "label": "MiniMax H3 标准版",
+      "profile": "toapis-video-h3-v1",
+      "preset": true,
+      "minSeconds": 4,
+      "maxSeconds": 15,
+      "defaultSeconds": 5,
+      "resolutions": ["768P", "2K"],
+      "defaultResolution": "768P",
+      "wireResolution": {
+        "768P": "768p",
+        "2K": "2K"
+      },
+      "multiReferenceAdaptive": true,
+      "defaultMultiAspectRatio": "adaptive",
+      "defaultTextAspectRatio": "16:9",
+      "promptMaxLength": 7000,
+      "promptTrimBeforeCount": false,
+      "seedSupported": true,
+      "pricing": {
+        "currency": "CNY",
+        "milliYuanPerSecondByResolution": {
+          "768P": 250,
+          "2K": 400
+        },
+        "freeReferenceImages": 5,
+        "extraImageMilliYuan": 100
+      },
+      "submissionEnabled": true
+    },
+    "MiniMax-H3-Lite": {
+      "label": "MiniMax H3 Lite",
+      "profile": "toapis-video-h3-v1",
+      "preset": true,
+      "minSeconds": 4,
+      "maxSeconds": 15,
+      "defaultSeconds": 5,
+      "resolutions": ["480P", "768P"],
+      "defaultResolution": "768P",
+      "wireResolution": {
+        "480P": "480P",
+        "768P": "768P"
+      },
+      "multiReferenceAdaptive": false,
+      "defaultMultiAspectRatio": "16:9",
+      "defaultTextAspectRatio": "16:9",
+      "promptMaxLength": 7000,
+      "promptTrimBeforeCount": false,
+      "seedSupported": true,
+      "pricing": {
+        "currency": "CNY",
+        "milliYuanPerSecondByResolution": {
+          "480P": 80,
+          "768P": 130
+        },
+        "freeReferenceImages": 5,
+        "extraImageMilliYuan": 65
+      },
+      "submissionEnabled": true
+    },
+    "MiniMax-H3-Highspeed": {
+      "label": "MiniMax H3 Highspeed",
+      "profile": "toapis-video-h3-v1",
+      "preset": true,
+      "minSeconds": 4,
+      "maxSeconds": 15,
+      "defaultSeconds": 5,
+      "resolutions": ["480P", "768P"],
+      "defaultResolution": "768P",
+      "wireResolution": {
+        "480P": "480P",
+        "768P": "768P"
+      },
+      "multiReferenceAdaptive": true,
+      "defaultMultiAspectRatio": "adaptive",
+      "defaultTextAspectRatio": "16:9",
+      "promptMaxLength": 7000,
+      "promptTrimBeforeCount": false,
+      "seedSupported": true,
+      "pricing": {
+        "currency": "CNY",
+        "milliYuanPerSecondByResolution": {
+          "480P": 130,
+          "768P": 200
+        },
+        "freeReferenceImages": 5,
+        "extraImageMilliYuan": 100
+      },
+      "submissionEnabled": true
+    },
+    "MiniMax-H3-Max": {
+      "label": "MiniMax H3 Max",
+      "profile": "toapis-video-h3-v1",
+      "preset": false,
+      "minSeconds": 5,
+      "maxSeconds": 15,
+      "defaultSeconds": 5,
+      "resolutions": ["480P", "768P", "1080P"],
+      "defaultResolution": "480P",
+      "wireResolution": {
+        "480P": "480P",
+        "768P": "768P",
+        "1080P": "1080P"
+      },
+      "multiReferenceAdaptive": true,
+      "defaultMultiAspectRatio": "adaptive",
+      "defaultTextAspectRatio": "16:9",
+      "singleMultiRefFollowsInputAspect": true,
+      "promptMaxLength": 7000,
+      "promptTrimBeforeCount": false,
+      "seedSupported": false,
+      "pricing": null,
+      "submissionEnabled": true
+    },
+    "magi-2": {
+      "label": "MAGI-2",
+      "profile": "toapis-video-magi-v1",
+      "preset": false,
+      "minSeconds": 4,
+      "maxSeconds": 30,
+      "defaultSeconds": 5,
+      "resolutions": ["540p", "720p", "1080p"],
+      "resolutionsByMode": {
+        "video.first_last_frame": ["1080p"]
+      },
+      "defaultResolution": "1080p",
+      "wireResolution": {
+        "540p": "540p",
+        "720p": "720p",
+        "1080p": "1080p"
+      },
+      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+      "aspectRatiosByMode": {
+        "video.text": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+        "video.single_reference": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+        "video.first_last_frame": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+        "video.multi_reference": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+      },
+      "defaultAspectRatioByMode": {
+        "video.text": "16:9",
+        "video.single_reference": "16:9",
+        "video.first_last_frame": "16:9",
+        "video.multi_reference": "16:9"
+      },
+      "multiReferenceAdaptive": false,
+      "defaultMultiAspectRatio": "16:9",
+      "defaultTextAspectRatio": "16:9",
+      "promptMaxLength": 8000,
+      "promptTrimBeforeCount": true,
+      "seedSupported": true,
+      "supplierMaxReferences": 10,
+      "referenceLimits": {
+        "video.multi_reference": { "min": 1, "max": 10 }
+      },
+      "pricing": null,
+      "submissionEnabled": true
+    },
+    "magi-2.5": {
+      "label": "MAGI-2.5",
+      "profile": "toapis-video-magi-v1",
+      "preset": false,
+      "minSeconds": 4,
+      "maxSeconds": 30,
+      "defaultSeconds": 5,
+      "resolutions": ["1080p"],
+      "defaultResolution": "1080p",
+      "wireResolution": {
+        "1080p": "1080p"
+      },
+      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+      "aspectRatiosByMode": {
+        "video.text": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+        "video.single_reference": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "video.first_last_frame": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "video.multi_reference": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+      },
+      "defaultAspectRatioByMode": {
+        "video.text": "16:9",
+        "video.single_reference": "16:9",
+        "video.first_last_frame": "16:9",
+        "video.multi_reference": "16:9"
+      },
+      "multiReferenceAdaptive": false,
+      "defaultMultiAspectRatio": "16:9",
+      "defaultTextAspectRatio": "16:9",
+      "promptMaxLength": 15000,
+      "promptTrimBeforeCount": true,
+      "seedSupported": true,
+      "supplierMaxReferences": 50,
+      "referenceLimits": {
+        "video.multi_reference": { "min": 1, "max": 32 }
+      },
+      "pricing": null,
+      "submissionEnabled": true
+    },
+    "muse-video-2": {
+      "label": "Muse Video 2",
+      "profile": "toapis-video-muse-v1",
+      "preset": false,
+      "minSeconds": 4,
+      "maxSeconds": 30,
+      "defaultSeconds": 10,
+      "resolutions": ["720p"],
+      "defaultResolution": "720p",
+      "wireResolution": {
+        "720p": "720p"
+      },
+      "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "5:4", "4:5", "21:9"],
+      "aspectRatiosByMode": {
+        "video.text": ["16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "5:4", "4:5", "21:9"],
+        "video.single_reference": ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"],
+        "video.first_last_frame": ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"],
+        "video.multi_reference": ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "5:4", "4:5", "21:9"]
+      },
+      "defaultAspectRatioByMode": {
+        "video.text": "16:9",
+        "video.single_reference": "auto",
+        "video.first_last_frame": "auto",
+        "video.multi_reference": "auto"
+      },
+      "multiReferenceAdaptive": false,
+      "defaultMultiAspectRatio": "auto",
+      "defaultTextAspectRatio": "16:9",
+      "promptMaxLength": null,
+      "promptTrimBeforeCount": false,
+      "seedSupported": false,
+      "supplierMaxReferences": 20,
+      "referenceLimits": {
+        "video.multi_reference": { "min": 1, "max": 20 }
+      },
+      "pricing": null,
+      "submissionEnabled": true
+    }
+  },
+  "profiles": {
+    "toapis-video-h3-v1": {
+      "driver": "toapis-video-h3-v1",
+      "modes": [
+        "video.text",
+        "video.single_reference",
+        "video.first_last_frame",
+        "video.multi_reference"
+      ],
+      "sendSize": false,
+      "sizeOptional": false,
+      "sizes": [],
+      "defaultSize": null,
+      "centsPerSecond": null,
+      "referenceLimits": {
+        "video.text": { "min": 0, "max": 0 },
+        "video.single_reference": { "min": 1, "max": 1 },
+        "video.first_last_frame": { "min": 2, "max": 2 },
+        "video.multi_reference": { "min": 1, "max": 9 }
+      }
+    },
+    "toapis-video-magi-v1": {
+      "driver": "toapis-video-magi-v1",
+      "modes": [
+        "video.text",
+        "video.single_reference",
+        "video.first_last_frame",
+        "video.multi_reference"
+      ],
+      "sendSize": false,
+      "sizeOptional": false,
+      "sizes": [],
+      "defaultSize": null,
+      "centsPerSecond": null,
+      "referenceLimits": {
+        "video.text": { "min": 0, "max": 0 },
+        "video.single_reference": { "min": 1, "max": 1 },
+        "video.first_last_frame": { "min": 2, "max": 2 },
+        "video.multi_reference": { "min": 1, "max": 10 }
+      }
+    },
+    "toapis-video-muse-v1": {
+      "driver": "toapis-video-muse-v1",
+      "modes": [
+        "video.text",
+        "video.single_reference",
+        "video.first_last_frame",
+        "video.multi_reference"
+      ],
+      "sendSize": false,
+      "sizeOptional": false,
+      "sizes": [],
+      "defaultSize": null,
+      "centsPerSecond": null,
+      "referenceLimits": {
+        "video.text": { "min": 0, "max": 0 },
+        "video.single_reference": { "min": 1, "max": 1 },
+        "video.first_last_frame": { "min": 2, "max": 2 },
+        "video.multi_reference": { "min": 1, "max": 20 }
+      }
+    }
+  }
+}

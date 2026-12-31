@@ -45,6 +45,10 @@ const MESSAGES = {
     DOWNLOAD_FAILED: '结果尚未保存为经过验证的本地文件。',
     DOWNLOAD_EXPIRED: '结果地址不可持久保存，需要从原任务刷新。',
     INPUT_INVALID: '任务预检失败，尚未派发。',
+    IMAGE_CONSTRAINT_INVALID: '参考图片不符合尺寸、大小或宽高比要求，尚未上传或派发。',
+    UPLOAD_FAILED: '参考图片上传未完成，未发送生成请求。',
+    UPLOAD_URL_INVALID: '图片上传返回地址无效，已停止，未发送生成请求。',
+    TOAPIS_RECONCILE_NOT_FOUND: '未在服务端查到该业务 ID 对应的任务；不会自动重新生成。',
     CAPABILITY_UNVERIFIED: '当前组合缺少成功协议证据，尚未派发。',
     ADAPTER_UNAVAILABLE: '原适配器版本不可用，任务已暂停。',
     TASK_TIMED_OUT: '已达到本地最长等待时间；远端结果可能仍需核对，不会自动重新生成。',
@@ -54,7 +58,7 @@ const MESSAGES = {
 };
 function errorDto(code, phase, task, extra = {}) {
     return { code, phase, message: DETAILS[code]?.[1] || MESSAGES[code] || '任务已暂停，请检查详情。', retryAction: ({
-        SUBMISSION_UNKNOWN: 'reconcile_submission', MODEL_UNAVAILABLE: 'edit_input', REMOTE_REJECTED: 'edit_input', INPUT_INVALID: 'edit_input', CAPABILITY_UNVERIFIED: 'edit_input',
+        SUBMISSION_UNKNOWN: 'reconcile_submission', TOAPIS_RECONCILE_NOT_FOUND: 'reconcile_submission', MODEL_UNAVAILABLE: 'edit_input', REMOTE_REJECTED: 'edit_input', INPUT_INVALID: 'edit_input', IMAGE_CONSTRAINT_INVALID: 'edit_input', UPLOAD_FAILED: 'edit_input', UPLOAD_URL_INVALID: 'edit_input', CAPABILITY_UNVERIFIED: 'edit_input',
         AUTH_REJECTED: 'reauthenticate', CREDENTIAL_REQUIRED: 'reauthenticate', CREDENTIAL_UNAVAILABLE: 'reauthenticate',
         POLL_TRANSIENT: 'retry_poll', RATE_LIMITED: 'retry_poll', REMOTE_STATUS_UNKNOWN: 'retry_poll',
         DOWNLOAD_FAILED: 'retry_download', DOWNLOAD_EXPIRED: 'retry_download',
@@ -85,7 +89,7 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
     function reservationCounts() {
         const counts={image:0,video:0},candidates=new Map(db.prepare("SELECT t.*,EXISTS(SELECT 1 FROM task_download_attempts d WHERE d.task_id=t.id AND d.outcome IS NULL) AS retry_active FROM tasks t WHERE (t.local_outcome IS NULL AND t.status IN ('submitting','submission_unknown','remote_queued','generating','polling_paused','remote_completed','downloading')) OR EXISTS(SELECT 1 FROM task_download_attempts d WHERE d.task_id=t.id AND d.outcome IS NULL)").all().map(task=>[task.id,task]));
         for(const id of starting)if(!candidates.has(id))candidates.set(id,row(id));
-        for(const task of candidates.values())if(task&&(task.retry_active||!localOutcome(task)&&(starting.has(task.id)||ACTIVE.has(task.status)&&(task.dispatch_started_at||task.upstream_task_id))))counts[kind(task)]++;
+        for(const task of candidates.values())if(task&&(task.retry_active||!localOutcome(task)&&(starting.has(task.id)||inFlight.has(task.id)||ACTIVE.has(task.status)&&(task.dispatch_started_at||task.upstream_task_id||task.execution_attempt_id))))counts[kind(task)]++;
         return counts;
     }
     const runtime = createExecutionRuntime({ now, monotonic, setTimer, clearTimer, onError:stopScheduler,
@@ -109,9 +113,13 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             event(id, 'download_attempt_ended', { outcome, code }); telemetry.end(id,outcome,code,ctx); emit(id);
         } else {
             if (localOutcome(task)) return false;
-            const error = errorDto(code, task.execution_phase || 'submit', task, { transmission: task.dispatch_started_at ? 'may_have_reached_upstream' : 'not_dispatched' });
+            const nextStatus = outcome === 'cancelled' ? 'local_cancelled' : outcome === 'timed_out' ? 'timed_out' : 'failed';
+            const notDispatched = !task.dispatch_started_at && !task.upstream_task_id && (task.status === 'local_queued' || task.execution_phase === 'reference_upload');
+            const error = errorDto(code, task.execution_phase || 'submit', task, { transmission: notDispatched ? 'not_dispatched' : 'may_have_reached_upstream' });
+            const errorJson = JSON.stringify(error);
+            const nextRemote = notDispatched ? 'not_dispatched' : remoteOutcome(task);
             db.transaction(() => {
-                const changed = db.prepare('UPDATE tasks SET status=?,local_outcome=?,local_finished_at=?,completed_at=?,remote_outcome=?,task_error_json=?,error=?,next_poll_at=NULL,requires_continue=0 WHERE id=? AND local_outcome IS NULL').run(outcome === 'cancelled' ? 'local_cancelled' : outcome === 'timed_out' ? 'timed_out' : 'failed', outcome, iso(), iso(), remoteOutcome(task), JSON.stringify(error), error.message, id).changes;
+                const changed = db.prepare('UPDATE tasks SET status=?,local_outcome=?,local_finished_at=?,completed_at=?,remote_outcome=?,task_error_json=?,error=?,next_poll_at=NULL,requires_continue=0 WHERE id=? AND local_outcome IS NULL').run(nextStatus, outcome, iso(), iso(), nextRemote, errorJson, error.message, id).changes;
                 if (changed && task.lifecycle_version===2 && !task.generation_outcome) db.prepare('UPDATE tasks SET generation_outcome=?,generation_finished_at=? WHERE id=? AND generation_outcome IS NULL').run(outcome,iso(),id);
                 if (changed) { event(id, 'local_execution_ended', { outcome, code, phase: task.execution_phase }); telemetry.end(id,outcome,code,ctx); }
                 db.prepare("UPDATE task_downloads SET state='failed',updated_at=? WHERE task_id=? AND state IN ('waiting','running')").run(iso(), id);
@@ -159,7 +167,7 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             if (!before) throw fail('TASK_NOT_FOUND', '找不到任务。', 404);
             const downloadRetry = ['missing_result_download_requested','download_retry_requested'].includes(type) || Boolean(retryJob(id));
             if (localOutcome(before) && state !== before.status && !downloadRetry) throw fail('TASK_EXECUTION_ENDED');
-            const allowed = ['upstream_task_id', 'dispatch_started_at', 'remote_state', 'raw_status', 'remote_progress', 'pause_reason', 'not_before_at', 'next_poll_at', 'poll_attempts', 'poll_budget_started_at', 'task_error_json', 'error', 'requires_continue', 'result_sources_json', 'completed_at', 'execution_attempt_id', 'execution_deadline_at', 'local_outcome', 'local_finished_at', 'remote_outcome', 'execution_phase', 'execution_phase_started_at', 'generation_outcome', 'generation_finished_at'];
+            const allowed = ['upstream_task_id', 'dispatch_started_at', 'remote_state', 'raw_status', 'remote_progress', 'pause_reason', 'not_before_at', 'next_poll_at', 'poll_attempts', 'poll_budget_started_at', 'task_error_json', 'error', 'requires_continue', 'result_sources_json', 'completed_at', 'execution_attempt_id', 'execution_deadline_at', 'local_outcome', 'local_finished_at', 'remote_outcome', 'execution_phase', 'execution_phase_started_at', 'generation_outcome', 'generation_finished_at', 'client_business_id', 'billing_json'];
             if (Object.keys(fields).some(key => !allowed.includes(key))) throw fail('TASK_STATE_INVALID');
             if (TERMINAL.has(state) && before.lifecycle_version === 2 && !before.generation_outcome && state !== 'download_failed') Object.assign(fields, {generation_outcome:localOutcome({status:state}),generation_finished_at:iso()});
             if (TERMINAL.has(state) && !localOutcome(before)) Object.assign(fields, { local_outcome: localOutcome({ status: state }), local_finished_at: iso(), remote_outcome: remoteOutcome({ ...before, ...fields, status: state }) });
@@ -297,29 +305,89 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
         background(pump()); background(drainDownloads());
     }
     async function submit(id, signal) {
-        let task = row(id), auth, chosen;
+        let task = row(id), auth, chosen, snapshot;
         try {
+            snapshot = JSON.parse(task.input_snapshot_json || '{}');
             auth = connections.getAuth(task.connection_version_id);
-            let selected=task.transport_route_json?JSON.parse(task.transport_route_json):JSON.parse(task.input_snapshot_json).transportRoute;
+            let selected=task.transport_route_json?JSON.parse(task.transport_route_json):snapshot.transportRoute;
             if(!selected){selected=connections.getTransportRoute?.(task.connection_version_id)||null;if(selected){db.prepare('UPDATE tasks SET transport_route_json=? WHERE id=? AND transport_route_json IS NULL').run(JSON.stringify(selected),id);task=row(id);}}
             auth.transportRoute=routing.snapshot(selected);chosen = adapter(task);
-            if (chosen.preflight) await chosen.preflight(task, JSON.parse(task.input_snapshot_json), {...auth,signal});
+            if (chosen.preflight) await chosen.preflight(task, snapshot, {...auth,signal});
             store.checkTaskOutputDirectory?.(task);
         } catch (error) {
             if (closed || localOutcome(row(id))) return;
-            const code = ['CREDENTIAL_REQUIRED', 'CREDENTIAL_UNAVAILABLE', 'ADAPTER_UNAVAILABLE', 'CAPABILITY_UNVERIFIED','DIRECTORY_NOT_WRITABLE','PATH_TOO_LONG','ASSET_PATH_REJECTED','OUTPUT_DIRECTORY_INVALID'].includes(error.code) ? error.code : 'INPUT_INVALID';
-            setError(id, ['INPUT_INVALID', 'CAPABILITY_UNVERIFIED','DIRECTORY_NOT_WRITABLE','PATH_TOO_LONG','ASSET_PATH_REJECTED','OUTPUT_DIRECTORY_INVALID'].includes(code) ? 'failed' : 'polling_paused', code, code.startsWith('CREDENTIAL_') ? 'credential' : 'validation', { pause_reason: code, requires_continue: 1 }, { transmission: 'not_dispatched' });
+            const code = ['CREDENTIAL_REQUIRED', 'CREDENTIAL_UNAVAILABLE', 'ADAPTER_UNAVAILABLE', 'CAPABILITY_UNVERIFIED','IMAGE_CONSTRAINT_INVALID','DIRECTORY_NOT_WRITABLE','PATH_TOO_LONG','ASSET_PATH_REJECTED','OUTPUT_DIRECTORY_INVALID'].includes(error.code) ? error.code : 'INPUT_INVALID';
+            setError(id, ['INPUT_INVALID', 'IMAGE_CONSTRAINT_INVALID', 'CAPABILITY_UNVERIFIED','DIRECTORY_NOT_WRITABLE','PATH_TOO_LONG','ASSET_PATH_REJECTED','OUTPUT_DIRECTORY_INVALID'].includes(code) ? 'failed' : 'polling_paused', code, code.startsWith('CREDENTIAL_') ? 'credential' : 'validation', { pause_reason: code, requires_continue: 1 }, { transmission: 'not_dispatched', ...(code === 'IMAGE_CONSTRAINT_INVALID' && error.message ? { message: error.message } : {}) });
             return;
         }
         if (closed || row(id).status !== 'local_queued') return;
-        // Commit the dispatch boundary BEFORE invoking any adapter network operation.
-        const dispatchedAt = now();
-        // I01 persists one generation attempt and its absolute deadline; I03 enforces it.
-        // Legacy rows have no snapshot and must never acquire a made-up past budget.
-        const execution = { execution_attempt_id: randomUUID(), execution_deadline_at: iso(dispatchedAt + (task.execution_timeout_seconds ?? settings()[kind(task)+'TimeoutSeconds']) * 1000) };
-        update(id, 'submitting', { dispatch_started_at: iso(dispatchedAt), ...execution, requires_continue: 0, error: null, task_error_json: null }, 'dispatch_started');
-        task = row(id); // Adapters must receive the committed attempt and deadline, never the queued row.
-        const ctx = context(task); telemetry.record(id,'dispatched',{},ctx); ctx.phase('submitting');
+        const startedAt = now();
+        const execution = { execution_attempt_id: randomUUID(), execution_deadline_at: iso(startedAt + (task.execution_timeout_seconds ?? settings()[kind(task)+'TimeoutSeconds']) * 1000) };
+        const hasUploadStage = typeof chosen.uploadReferences === 'function';
+        const refreshFrozenAuth = () => ({ ...connections.getAuth(task.connection_version_id), transportRoute: auth.transportRoute });
+        const checkToapisAuthorization = () => {
+            if (auth.provider !== 'toapis' || typeof connections.assertToapisDispatchAuthorized !== 'function') return;
+            connections.assertToapisDispatchAuthorized(task.connection_version_id, snapshot.model, kind(task));
+        };
+        const refreshFrozenUploadAuth = () => {
+            const latest = refreshFrozenAuth();
+            checkToapisAuthorization();
+            return latest;
+        };
+        let ctx = null, uploadedReferences;
+        if (hasUploadStage && snapshot.inputAssets?.length) {
+            try {
+                checkToapisAuthorization();
+            } catch (error) {
+                if (closed || localOutcome(row(id))) return;
+                const code = ['AUTH_REJECTED', 'CONNECTION_NOT_VERIFIED', 'CONNECTION_VERSION_CONFLICT', 'MODEL_UNAVAILABLE', 'CREDENTIAL_REQUIRED', 'CREDENTIAL_UNAVAILABLE'].includes(error.code) ? error.code : 'CONNECTION_NOT_VERIFIED';
+                setError(id, 'failed', code, code === 'AUTH_REJECTED' || code.startsWith('CREDENTIAL_') ? 'credential' : 'validation', { pause_reason: null }, { transmission: 'not_dispatched' });
+                return;
+            }
+            update(id, 'submitting', { ...execution, requires_continue: 0, error: null, task_error_json: null }, 'reference_upload_started');
+            task = row(id);
+            ctx = context(task);
+            ctx.phase('reference_upload');
+            try {
+                uploadedReferences = await chosen.uploadReferences(task, snapshot, { ...auth, ...ctx.options, refreshAuth: refreshFrozenUploadAuth });
+                ctx.checkpoint();
+                // Re-verify the frozen original connection version's credential and ToAPIs catalog verification BEFORE committing generation dispatch.
+                auth = refreshFrozenUploadAuth();
+            } catch (error) {
+                if (closed || error.code === 'TASK_EXECUTION_ENDED' || localOutcome(row(id))) return;
+                ctx.checkpoint();
+                telemetry.observe(id, 'request_failed', { operation: 'upload', errorCategory: classifyError(error), httpStatus: error.httpStatus }, ctx);
+                const code = ['AUTH_REJECTED', 'CONNECTION_NOT_VERIFIED', 'CONNECTION_VERSION_CONFLICT', 'MODEL_UNAVAILABLE', 'IMAGE_CONSTRAINT_INVALID', 'UPLOAD_URL_INVALID', 'CREDENTIAL_REQUIRED', 'CREDENTIAL_UNAVAILABLE'].includes(error.code) ? error.code : 'UPLOAD_FAILED';
+                setError(id, 'failed', code, code === 'AUTH_REJECTED' || code.startsWith('CREDENTIAL_') ? 'credential' : 'reference_upload', { pause_reason: null }, { transmission: 'not_dispatched', ...(Number.isInteger(error.httpStatus) ? { httpStatus: error.httpStatus } : {}) });
+                return;
+            }
+            if (closed || localOutcome(row(id))) return;
+            // Re-verify execution authority before committing the irreversible generation dispatch boundary.
+            ctx.checkpoint();
+            const dispatchedAt = now();
+            update(id, 'submitting', { dispatch_started_at: iso(dispatchedAt), client_business_id: 'nova-' + id }, 'dispatch_started');
+            task = row(id);
+        } else {
+            // Re-verify frozen credential and ToAPIs catalog verification right before committing dispatch boundary.
+            try {
+                auth = refreshFrozenAuth();
+                checkToapisAuthorization();
+            } catch (error) {
+                if (closed || localOutcome(row(id))) return;
+                const code = ['AUTH_REJECTED', 'CONNECTION_NOT_VERIFIED', 'CONNECTION_VERSION_CONFLICT', 'MODEL_UNAVAILABLE', 'CREDENTIAL_REQUIRED', 'CREDENTIAL_UNAVAILABLE'].includes(error.code) ? error.code : 'CREDENTIAL_UNAVAILABLE';
+                setError(id, code.startsWith('CREDENTIAL_') ? 'polling_paused' : 'failed', code, code === 'AUTH_REJECTED' || code.startsWith('CREDENTIAL_') ? 'credential' : 'validation', code.startsWith('CREDENTIAL_') ? { pause_reason: code, requires_continue: 1 } : { pause_reason: null }, { transmission: 'not_dispatched' });
+                return;
+            }
+            // Commit the dispatch boundary BEFORE invoking any adapter network operation.
+            const dispatchedAt = startedAt;
+            // I01 persists one generation attempt and its absolute deadline; I03 enforces it.
+            // Legacy rows have no snapshot and must never acquire a made-up past budget.
+            update(id, 'submitting', { dispatch_started_at: iso(dispatchedAt), ...(hasUploadStage ? { client_business_id: 'nova-' + id } : {}), ...execution, requires_continue: 0, error: null, task_error_json: null }, 'dispatch_started');
+            task = row(id); // Adapters must receive the committed attempt and deadline, never the queued row.
+            ctx = context(task);
+            if (hasUploadStage) uploadedReferences = [];
+        }
+        telemetry.record(id,'dispatched',{},ctx); ctx.phase('submitting');
         const accept = upstreamId => {
             ctx.checkpoint();
             if (!isQueryableUpstreamTaskId(upstreamId) || containsCredential(upstreamId,auth.apiKey)) throw fail('SUBMISSION_UNKNOWN');
@@ -329,10 +397,11 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             task=row(id);
         };
         try {
-            const accepted = await chosen.submit(task, JSON.parse(task.input_snapshot_json), { ...auth, ...ctx.options, onAccepted:accept });
+            const accepted = await chosen.submit(task, snapshot, { ...auth, ...ctx.options, ...(hasUploadStage ? { uploadedReferences, refreshAuth: refreshFrozenAuth } : {}), onAccepted:accept });
             ctx.checkpoint();
             const upstreamId=accepted?.upstreamTaskId;
             if (upstreamId!==undefined) accept(upstreamId);
+            if (accepted?.billing) db.prepare('UPDATE tasks SET billing_json=? WHERE id=?').run(JSON.stringify(accepted.billing), id);
             if (closed) return;
             if (accepted?.resultSources?.length) remoteCompleted(id, accepted.resultSources, auth.apiKey, null, ctx);
             else if (upstreamId) { ctx.phase('remote_waiting'); schedule(id, now() + rules.intervalMs); }
@@ -413,6 +482,7 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
                     telemetry.observe(id,'parse_failed',{operation:'poll',parseOutcome:'unexpected_schema'},ctx);
                     pause(id, 'remote_status_unknown', 'REMOTE_STATUS_UNKNOWN', { remote_state: 'unknown', raw_status: raw }); return;
                 }
+                if (outcome?.billing) db.prepare('UPDATE tasks SET billing_json=? WHERE id=?').run(JSON.stringify(outcome.billing), id);
                 if (remote === 'completed') { remoteCompleted(id, outcome.resultSources, auth.apiKey, raw, ctx); return; }
                 if (remote === 'failed' || remote === 'cancelled') {
                     setError(id, remote === 'failed' ? 'failed' : 'remote_cancelled', remote === 'failed' ? 'REMOTE_FAILED' : 'REMOTE_CANCELLED', 'poll', { remote_state: remote, raw_status: raw, completed_at: iso(), pause_reason: null, next_poll_at: null }); return;
@@ -437,7 +507,13 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             if (!['local_queued', 'polling_paused'].includes(task.status) || task.dispatch_started_at || task.upstream_task_id) throw fail('TASK_ALREADY_DISPATCHED', '任务已开始派发，不能取消本地排队。', 409);
             finishLocal(id, 'cancelled', 'TASK_CANCELLED');
         } else if (name === 'continue-queued') {
-            if(task.status==='remote_completed'&&task.requires_continue&&!localOutcome(task)) { context(task).checkpoint(); update(id,'remote_completed',{requires_continue:0},'download_continued');background(drainDownloads());return publicTask(row(id)); }
+            if(task.status==='remote_completed'&&task.requires_continue&&!localOutcome(task)) {
+                const attempt = retryJob(id);
+                if (task.lifecycle_version !== 2 || !attempt || attempt.started_at) context(task).checkpoint();
+                update(id,'remote_completed',{requires_continue:0},'download_continued');
+                background(drainDownloads());
+                return publicTask(row(id));
+            }
             if (task.status !== 'local_queued' || task.dispatch_started_at) throw fail('TASK_ACTION_INVALID', '该任务不能继续排队。', 409);
             connections.getAuth(task.connection_version_id);
             update(id, 'local_queued', { requires_continue: 0 }, 'queue_continued'); background(pump());
@@ -459,6 +535,8 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             const auth = connections.getAuth(task.connection_version_id), value = input.upstreamTaskId;
             if (!isQueryableUpstreamTaskId(value) || containsCredential(value, auth.apiKey)) throw fail('INVALID_UPSTREAM_ID');
             update(id, 'polling_paused', { upstream_task_id: value, pause_reason: 'reconciled_id', error: null, task_error_json: null }, 'submission_reconciled');
+        } else if (name === 'reconcile-business-id') {
+            return reconcileByBusinessId(id);
         } else if (name === 'retry-download') {
             const requestId=input.requestId===undefined?randomUUID():uuid(input.requestId).toLowerCase();
             const receipt=db.prepare('SELECT * FROM task_download_actions WHERE request_id=?').get(requestId);
@@ -477,12 +555,75 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
             db.transaction(() => {
                 const attemptId=queueDownloadAttempt(id);
                 db.prepare('INSERT INTO task_download_actions VALUES(?,?,?,?)').run(requestId,id,attemptId,iso());
-                update(id, 'remote_completed', { task_error_json: null, error: null }, missingResult ? 'missing_result_download_requested' : 'download_retry_requested');
+                update(id, 'remote_completed', { requires_continue: 0, task_error_json: null, error: null }, missingResult ? 'missing_result_download_requested' : 'download_retry_requested');
                 db.prepare("INSERT INTO task_downloads(task_id,state,created_at,updated_at) VALUES(?,'waiting',?,?) ON CONFLICT(task_id) DO UPDATE SET state='waiting',updated_at=excluded.updated_at,refresh_attempts=0,refresh_budget_started_at=NULL").run(id,iso(),iso());
             }).immediate();
             background(drainDownloads());emit(id);return {...publicTask(row(id)),acceptedAttemptId:db.prepare('SELECT attempt_id FROM task_download_actions WHERE request_id=?').get(requestId).attempt_id};
         } else throw fail('TASK_ACTION_INVALID');
         emit(id); return publicTask(row(id));
+    }
+    async function reconcileByBusinessId(id) {
+        const task = row(id);
+        if (!task) throw fail('TASK_NOT_FOUND', '找不到任务。', 404);
+        if (!task.client_business_id || task.upstream_task_id) throw fail('TASK_ACTION_INVALID', '该任务不支持按原业务 ID 核对或已有上游任务 ID。', 409);
+        if (task.status !== 'submission_unknown' && !(task.dispatch_started_at && remoteOutcome(task) === 'unknown')) throw fail('TASK_ACTION_INVALID', '只有提交结果未知的任务可按原业务 ID 核对。', 409);
+        if (inFlight.has(id) || inFlight.has('reconcile:' + id)) throw fail('TASK_QUERY_BUSY', '原查询尚未结束，请稍后核对。', 409);
+        const auth = connections.getAuth(task.connection_version_id);
+        const chosen = adapter(task);
+        const snapshot = JSON.parse(task.input_snapshot_json || '{}');
+        return track('reconcile:' + id, task, async signal => {
+            let outcome;
+            try {
+                outcome = await chosen.poll(task, snapshot, { ...auth, signal }, { queryId: task.client_business_id });
+            } catch (error) {
+                if (error.code === 'REMOTE_STATUS_UNKNOWN') throw fail('REMOTE_STATUS_UNKNOWN', '查询返回的身份或任务信息不完整/不匹配，已拒绝绑定。', 409);
+                if ([401, 403].includes(error.httpStatus)) throw fail('AUTH_REJECTED', '原连接鉴权被拒绝，无法按业务 ID 核对。', 401);
+                if (error.httpStatus === 404) throw fail('TOAPIS_RECONCILE_NOT_FOUND', '未在服务端查到该业务 ID 对应的任务；不会自动重新生成。', 404);
+                throw fail('POLL_TRANSIENT', '查询原业务 ID 暂不可用，请稍后重试；不会重新生成。', 502);
+            }
+            const upstreamId = outcome?.upstreamTaskId;
+            if (!isQueryableUpstreamTaskId(upstreamId) || containsCredential(upstreamId, auth.apiKey)) throw fail('REMOTE_STATUS_UNKNOWN', '查询返回的任务 ID 无效，已保留原状态。', 409);
+            if (!outcome.clientBusinessId || outcome.clientBusinessId !== task.client_business_id) throw fail('REMOTE_STATUS_UNKNOWN', '查询缺少或返回不匹配的业务 ID，已拒绝绑定。', 409);
+            if (!outcome.model || outcome.model !== snapshot.model) throw fail('REMOTE_STATUS_UNKNOWN', '查询缺少或返回不匹配的模型，已拒绝绑定。', 409);
+            const raw = sanitizeRaw(outcome?.rawStatus, auth.apiKey);
+            const billingPatch = outcome?.billing ? { billing_json: JSON.stringify(outcome.billing) } : {};
+            const latest = row(id);
+            if (outcome.remoteState === 'completed') {
+                if (!localOutcome(latest)) {
+                    update(id, 'remote_queued', { upstream_task_id: upstreamId, ...billingPatch, pause_reason: null, error: null, task_error_json: null }, 'submission_reconciled');
+                    remoteCompleted(id, outcome.resultSources, auth.apiKey, raw);
+                } else {
+                    // Late reconcile MUST NEVER overwrite terminal local_cancelled / timed_out / failed status.
+                    const saved = candidates(latest, outcome.resultSources, auth.apiKey);
+                    db.prepare("UPDATE tasks SET upstream_task_id=?,remote_state='completed',raw_status=?,remote_outcome='confirmed_result',result_sources_json=?,billing_json=COALESCE(?,billing_json) WHERE id=?")
+                        .run(upstreamId, raw, JSON.stringify(saved), outcome?.billing ? JSON.stringify(outcome.billing) : null, id);
+                    event(id, 'submission_reconciled', { remoteState: 'completed', postTerminal: true });
+                    emit(id);
+                }
+            } else if (outcome.remoteState === 'failed' || outcome.remoteState === 'cancelled') {
+                if (!localOutcome(latest)) {
+                    setError(id, outcome.remoteState === 'failed' ? 'failed' : 'remote_cancelled', outcome.remoteState === 'failed' ? 'REMOTE_FAILED' : 'REMOTE_CANCELLED', 'poll', { upstream_task_id: upstreamId, ...billingPatch, remote_state: outcome.remoteState, raw_status: raw, completed_at: iso(), pause_reason: null, next_poll_at: null });
+                } else {
+                    db.prepare("UPDATE tasks SET upstream_task_id=?,remote_state=?,raw_status=?,remote_outcome=?,billing_json=COALESCE(?,billing_json) WHERE id=?")
+                        .run(upstreamId, outcome.remoteState, raw, outcome.remoteState === 'failed' ? 'confirmed_failed' : 'confirmed_cancelled', outcome?.billing ? JSON.stringify(outcome.billing) : null, id);
+                    event(id, 'submission_reconciled', { remoteState: outcome.remoteState, postTerminal: true });
+                    emit(id);
+                }
+            } else if (['queued', 'generating'].includes(outcome.remoteState)) {
+                const progressPatch = typeof outcome.progress === 'number' && Number.isFinite(outcome.progress) && outcome.progress >= 0 && outcome.progress <= 100 ? { remote_progress: outcome.progress } : {};
+                if (!localOutcome(latest)) {
+                    update(id, 'polling_paused', { upstream_task_id: upstreamId, ...billingPatch, remote_state: outcome.remoteState, raw_status: raw, ...progressPatch, pause_reason: 'reconciled_id', requires_continue: 1, error: null, task_error_json: null }, 'submission_reconciled');
+                } else {
+                    db.prepare('UPDATE tasks SET upstream_task_id=?,remote_state=?,raw_status=?,remote_progress=COALESCE(?,remote_progress),billing_json=COALESCE(?,billing_json) WHERE id=?')
+                        .run(upstreamId, outcome.remoteState, raw, progressPatch.remote_progress ?? null, outcome?.billing ? JSON.stringify(outcome.billing) : null, id);
+                    event(id, 'submission_reconciled', { remoteState: outcome.remoteState, postTerminal: true });
+                    emit(id);
+                }
+            } else {
+                throw fail('REMOTE_STATUS_UNKNOWN', '服务端返回的任务状态无法识别，已保留原状态。', 409);
+            }
+            return publicTask(row(id));
+        });
     }
     function queueDownloadAttempt(id) {
         const task=row(id), attemptId=randomUUID(), timeoutSeconds=settings()[kind(task)+'DownloadTimeoutSeconds'];
@@ -625,6 +766,7 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
                     if(task.status!=='local_queued'||!task.requires_continue)update(task.id, 'local_queued', { requires_continue: 1 }, 'recovery_queue_waiting'); continue;
                 }
                 if (!task.execution_attempt_id || !task.execution_deadline_at) { finishLocal(task.id,'failed','LEGACY_EXECUTION_ENDED');continue; }
+                if (!task.dispatch_started_at && !task.upstream_task_id) { finishLocal(task.id,'failed','UPLOAD_FAILED');continue; }
                 const deadline=Date.parse(task.execution_deadline_at), dispatched=Date.parse(task.dispatch_started_at);
                 if(!Number.isFinite(deadline)||!Number.isFinite(dispatched)||deadline<=now()||now()<dispatched||deadline-now()>(task.execution_timeout_seconds??((deadline-dispatched)/1000))*1000){finishLocal(task.id,'timed_out','TASK_TIMED_OUT');continue;}
                 if (['remote_completed', 'downloading', 'download_failed'].includes(task.status)) {
@@ -639,6 +781,10 @@ function createTaskService({ db, store, connections, resolveAdapter, onChange = 
                     if(task.pause_reason!=='upstream_id_unqueryable'||!task.requires_continue)setError(task.id, 'polling_paused', 'REMOTE_STATUS_UNKNOWN', 'poll', { pause_reason: 'upstream_id_unqueryable', upstream_task_id: id, next_poll_at: null,requires_continue:1 });
                 } else if (id) {
                     if(task.status!=='polling_paused'||!task.requires_continue)update(task.id,'polling_paused',{upstream_task_id:id,pause_reason:task.status==='polling_paused'?task.pause_reason:'restart_resume_required',requires_continue:1,next_poll_at:null},'recovery_user_continue_required');
+                } else if (task.client_business_id) {
+                    if (task.status !== 'submission_unknown' || !task.requires_continue) {
+                        setError(task.id, 'submission_unknown', 'SUBMISSION_UNKNOWN', 'submit', { pause_reason: 'restart_reconcile_required', requires_continue: 1, next_poll_at: null });
+                    }
                 } else finishLocal(task.id,'failed','RESTART_RESULT_UNAVAILABLE');
             }
         })();

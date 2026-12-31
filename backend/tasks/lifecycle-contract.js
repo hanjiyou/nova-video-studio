@@ -4,7 +4,7 @@
 const MODES = Object.freeze({
     'image.text': 'image', 'image.reference': 'image',
     'video.text': 'video', 'video.single_reference': 'video',
-    'video.dual_reference': 'video', 'video.multi_reference': 'video',
+    'video.dual_reference': 'video', 'video.first_last_frame': 'video', 'video.multi_reference': 'video',
 });
 const LEGACY_MODES = Object.freeze({ 'text-to-image': 'image', 'image-to-image': 'image', 'plugin': 'video', 'legacy.plugin': 'video' });
 const EXECUTION_LIMITS = Object.freeze({ concurrency: Object.freeze({ min: 1, max: 5 }), timeoutSeconds: Object.freeze({ min: 30, max: 1800 }) });
@@ -54,17 +54,19 @@ function remoteOutcome(task) {
 }
 function taskFields(task, snapshot = {}, downloadAttempt = null) {
     const outcome = localOutcome(task), remote = remoteOutcome(task);
-    let error = null;
+    let error = null, billing = null;
     try { error = JSON.parse(task.task_error_json || 'null'); } catch { /* Keep unreadable legacy metadata readable. */ }
+    try { billing = JSON.parse(task.billing_json || 'null'); } catch { /* Ignore malformed billing. */ }
     const dispatched = Boolean(task.dispatch_started_at || task.upstream_task_id);
-    // One media slot covers submission, remote waiting, download, validation and save.
+    // One media slot covers reference upload, submission, remote waiting, download, validation and save.
     const retryActive = Boolean(downloadAttempt && downloadAttempt.outcome === null);
-    const reserved = retryActive || !outcome && RESERVING.has(task.status) && dispatched;
+    const reserved = retryActive || !outcome && RESERVING.has(task.status) && (dispatched || Boolean(task.execution_attempt_id));
     const mayContinue = dispatched && remote === 'unknown' && (Boolean(outcome) || ['submission_unknown', 'polling_paused'].includes(task.status));
     return {
         id: task.id, localTaskId: task.id, localRequestId: task.local_request_id, status: task.status,
         mode: snapshot.mode || task.mode, mediaKind: task.execution_media_kind || mediaKind(snapshot.mode || task.mode),
         connectionVersionId: task.connection_version_id, upstreamTaskId: task.upstream_task_id,
+        clientBusinessId: task.client_business_id ?? null, billing,
         outputDirectoryVersionId: task.output_directory_version_id, outputRootRef: task.output_root_ref,
         remoteState: task.remote_state, rawStatus: task.raw_status, progress: task.remote_progress ?? undefined,
         pauseReason: task.pause_reason, notBeforeAt: task.not_before_at, nextPollAt: task.next_poll_at,

@@ -1,5 +1,7 @@
 # 连接、凭据与能力接口 v1
 
+> 2026-12-29 源码实现状态（源码离线验收通过，未提交/打包/发布，未做真实付费调用）：按[ToAPIs 视频接入与默认供应商开发计划](ToAPIs视频接入与默认供应商开发计划.md)完成首期多连接、独立默认用途连接与 ToAPIs H3 协议接入。新增 `toapis` 国内预设（仅精确地址 `https://api.toapis.cn/v1`、无 OpenSosen cn/com 线路映射、只读模型检查 `GET /v1/models?type=video`、仅识别显式 `openai-video` 与配置内 3 个 H3 型号），独立安全存储 Key。SQLite v15 追加 `connection_removals`、`connection_purpose_defaults`、`drafts/group_drafts.source_connection_id` 与 `tasks.client_business_id/billing_json`，保留 v1–v14 历史 SQL 与 checksum。新增受保护桌面 IPC `nova:save-purpose-defaults`（原子保存图/视频默认连接与型号，支持 `expectedRevision` CAS 冲突保护；显式清空不回退）和 `nova:remove-connection`（软移除并保护活动任务与历史记录/作品）；`GET /api/nova/connections`、`GET /api/nova/connections/current` 与新增 `GET /api/nova/connections/defaults` 返回 `purposeDefaults` 与脱敏连接列表。详见[实施记录](implementation/ToAPIs-H3视频接入与默认供应商实施记录.md)。
+
 > 2026-11-20 交付状态：本页视频动态协议继承与模型显示/刷新补充已随GitHub Test 3.6.13发布。包来源及验证见[交付记录](implementation/3.6.13-交付记录.md)，不代表安装或全部供应商参数验收。
 
 > 2026-11-20 变更已完成源码与离线范围审核，未交付：视频型号的动态协议继承、逐型号不可变能力记录、未列出禁选与刷新隔离按[最新计划](视频模型通用接入设计.md)执行；maxSeconds可为null、sizeOptional表示尺寸可省略。当前完成源码与离线范围审核，未交付，原连接版本、线路revision、显示CAS和凭据边界保持。
@@ -123,3 +125,51 @@ B3/T10 已接入共享表单，实施/验证记录见 [B3](implementation/B3-T09
 宿主在写入前核对 operation 身份与 expectedVersionId，且检查通过到同步事务间没有异步间隙；仅 UI 丢弃返回不作为竞态保证。未修改的已保存连接检查不新建版本；该配置检查失败时更新健康状态、保留上次成功/模型缓存。编辑候选失败不污染原连接。型号默认项变更沿用同一地址和凭据的检查记录，但创建新不可变版本；已有任务仍引用旧版本。成功检查的 defaults 步骤、最终完成状态均通过事务保证重启分流正确。
 
 renderer 只在当前表单保存瞬时输入；保存成功清空，离页/取消引导/Esc 不把 Key 写入草稿或浏览器存储。离线/过期缓存与生成能力证据分别显示，未验证模式不因列表可见而启用。
+
+## 设置页默认供应商与模型显示补充（2026-12-30）
+
+1. **`savePurposeDefaults` 显式启用隐藏型号与 CAS 校验**：
+   - 窄 IPC `savePurposeDefaults` 在既有字段（`expectedRevision`、`imageConnectionId`、`imageModel`、`videoConnectionId`、`videoModel`、`expectedImageVersionId`、`expectedVideoVersionId`）基础上，新增显式可选白名单字段：`enableHiddenImageModel`、`enableHiddenVideoModel`、`expectedImageDisplayRevision`、`expectedVideoDisplayRevision`。
+   - 事务内强制核对每个非空槽位当前连接版本的 `connection_checks.validation_state === 'verified'`；当最近检查为未验证、401（`auth_rejected`）、502（`unavailable`）等非通过态时，拒绝新增或更改默认并返回 `409 CONNECTION_NOT_VERIFIED`，默认修订与模型显示修订均保持不变（仍允许将任一用途显式清空为 `null`，验证恢复 200 后可正常保存）。
+   - 同时严格保持凭据有效、模型可见（`visibility === 'visible'`）、类别与提交能力可用、连接版本匹配及默认配置 CAS 修订校验。当所选模型在已保存显示列表（`display.revision > 0`）中当前处于隐藏状态时，仅在同时传入对应 `enableHidden*Model: true` 且 `expected*DisplayRevision === display.revision` 时，在同一事务中原子追加该**单一**型号至对应显示列表并递增显示修订（不回显或取消隐藏其他隐藏型号）；缺显式开关返回 `PURPOSE_DEFAULT_INVALID`，修订不一致返回 `409 MODEL_DISPLAY_CONFLICT`。
+   - 旧兼容回退 `purposeDefaults()` 在 `display.revision > 0` 时以已保存 `display.default*Model` 为准，不再因 `display.default*Model === null` 回退到过期的 `connection_preferences.default_*_model`。
+2. **`PUT /api/nova/connections/:id/model-display` 显示开关模式与默认型号保护**：
+   - 可选布尔字段 `displayOnly?: boolean`：在多供应商设置页中传入 `displayOnly: true` 时，下方模型管理仅维护可见性开关而不强制要求同时指定第二套默认型号（兼容不传 `displayOnly` 的既有独立调用）。
+   - 当独立默认供应商已显式保存（`purposeDefaults().explicit === true`）且某型号当前作为默认型号绑定时（含已未列出但仍占用的旧默认），尝试将其从显示列表移除将返回 `409 MODEL_DEFAULT_IN_USE`，界面禁止无效移除并提示先在顶部更换或清空默认；非默认未列出旧项仍可正常移除。
+
+## 8. ToAPIs 按 Key 动态目录与受限只读 MCP 信息（2026-12-30 增量）
+
+1. **按 Key 实时动态目录与历史失效分离**：
+   - ToAPIs 连接的当前模型表严格以该 Key 实际返回的全量模型（视频与图片分页拉全并去重）为准；不再将本地静态预设（`TOAPIS_PRESET_MODELS`）、`revision=0` 默认初始化三勾选、历史 `knownModels` 或规则表混入当前列表与统计。
+   - 若某 Key 仅返回 `MiniMax-H3-Lite`，列表与统计只含该型号，且图片模型为空时不渲染空白图片面板；历史失效的显式默认或真实用户保存选择（`revision > 0`）单独归入 `历史失效项` 供处理，不污染实时列表。
+   - 目录可见与生成能力严格分离：缺少集中协议规则的新发现视频型号及所有 ToAPIs 图片型号以只读方式展示（标注 `暂未适配` / `仅展示`），可查看价格与参数文档，不可勾选生成、不可设为默认。
+2. **受限只读 Streamable HTTP MCP 客户端**（`backend/connections/toapis-mcp.js`）：
+   - 仅限 ToAPIs 国内预设精确端点 `https://api.toapis.cn/mcp`（不拼 `/v1`），复用宿主凭据与网络策略，协议版本 `2025-06-18`（`initialize` → `notifications/initialized` → `tools/call`），支持 `application/json` 与 `text/event-stream`（SSE），维护 `Mcp-Session-Id`，强制超时、响应体大小上限、分页上限、重复游标拦截与禁止 3xx 重定向（`redirect: 'manual'`）。
+   - 工具白名单严格限定 `list_models`、`get_balance`、`get_usage`、`get_model_docs` 四个只读工具；禁止 MCP 写操作、任务内容查询、任意工具/URL 透传或明文凭据外泄（文档与提示文本均经凭据脱敏）。
+   - 缓存与并发合并按连接版本与凭据（`settingsKey(version)`）严格隔离；切 Key 或清 Key 后迟到结果丢弃不回写。
+   - MCP 返回 401/403 直接判 `AUTH_REJECTED`（不借 HTTP 绕过鉴权）；非鉴权不可用时安全退化到当前连接的 `GET /v1/models?type=video`（及 `/v1/models?type=image`），不拿本地预设冒充授权。辅助信息（余额、消费、文档）失败不冲掉已验证目录与默认配置。
+3. **新增受保护本地只读接口**（`backend/connections/http.js`，仅 `GET`）：
+   - `GET /api/nova/connections/:id/toapis/account[?refresh=1]`：返回按连接版本隔离的账户/Key 剩余积分（区分 `不限`、`0`、`未知`）、今日消费与次数、错误分类及国内充值参考折算率（`cnyPerCreditRef: 0.035`）。
+   - `GET /api/nova/connections/:id/toapis/docs?model=<id>[&refresh=1]`：按需读取并脱敏单个型号的只读参数说明（`model`、`sourceUrl`、`language`、`stale`、`notice`、`markdown`），前端仅作纯文本安全展示，不执行脚本也不作为提交规则。
+4. **定点结构化计价**（`backend/connections/toapis-pricing.js`）：
+   - 优先使用 MCP `list_models` 返回的结构化 `prices`（`USD`、`per_second`、`output_seconds`），按大整数定点运算精确匹配分辨率、秒数与 `free_input_image_count` / `input_image_unit_price`（如 Lite 480P 4 秒 2 图 = `9.1432` 积分，按 `¥0.035/积分` 国内充值参考折算约 `¥0.32`）。
+   - 价格按媒体类型（视频/图片）与分页各自保留币种与报价数组，不跨页覆盖币种、不跨类借价、缺币种不猜 `USD`；清洗前即识别不支持的附加字段（如 `minimum_charge`、`time_ranges`、`input_unit_price`）与非标量条件（对象/数组），同分辨率存在复杂或冲突分支时整项拒算（不跳过冲突组只挑简单组）；`credits_per_usd` 严格读取当前版本已核实账户值（未知时为 `null` 不猜 `200`）。
+   - 仅在无任何实时结构化报价项且连接当前已 `verified` 时才使用带快照日期标注的本地参考快照；绝不重算历史任务的 `billing`。
+5. **ToAPIs 提交门禁、原始授权类型与凭据/中止防线（2026-12-30 R9 加固）**：
+   - 仅 ToAPIs 对新提交强制当前连接版本最近检查为 `verified` 且型号在原始上游授权媒体目录（`authorizedCategories`）与适配能力内；MCP/HTTP 503、502、401 或旧目录状态下阻止新建上传与生成（含 `ensureModels` 与 `tasks/service.js` 首次上传/派发前复核），保留已建任务去重、原 ID 续查与下载。
+   - 用户手动分类（`model-settings`）、名称规则或旧勾选不得提升 ToAPIs 授权媒体类型；HTTP 回退按 `type=video`/`type=image` 正确保留仅 `id` 条目与同名双用途，拒绝矛盾 `supported_endpoint_types` 扩权。
+   - 凭据回显检测覆盖原文、百分号编码/解码、Base64/Base64URL，并在截断前扫描所有可变元数据（含 `prices.group`、`conditions` 键与嵌套值、`language`、`notice`、`markdown`、`source_url`），命中污染的报价整条拒算且不落盘。
+   - 清除凭据、换 Key、改名生成新版本或移除连接时立即中止旧版本在途只读请求链，每次分页、工具续调与 HTTP 降级前复核身份；账户与文档缓存按 `connectionVersionId` 与本地自然日隔离，跨日不沿用昨日消费，`count=null` 显示 `次数未知` 而不伪装 `0 次`；MCP 握手明确校验协商协议版本与 JSON-RPC `2.0` 响应信封。
+
+## 9. ToAPIs 多协议族视频接入（2026-12-30 增量）
+
+1. **集中声明协议族与型号能力**（`backend/connections/toapis-h3-rules.json`、`backend/connections/video-rules.js`、`backend/tasks/toapis-video-adapter.js`）：
+   - 规则版本升级为 `toapis-video-20261230-v3`，保留既有不可变历史快照（如 `toapis-h3-20261229-v1`/`v2`）可继续执行、去重与恢复；同一连接下仅已登记协议族且在当前 Key 原始视频目录中返回的型号可勾选、设为默认并提交，未知型号仍动态显示为 `暂未适配` 且禁止提交，不把未知型号套用 H3。
+   - **提示词上限集中声明**（依官方文档原文，新意图在上传前拒收、不静默截断，历史冻结快照不受影响）：H3 四款（`MiniMax-H3`/`Lite`/`Highspeed`/`Max`）原始最多 `7000` 个 Unicode 字符；`magi-2` 去首尾空白后 `1–8000` 个 Unicode 字符；`magi-2.5` 去首尾空白后 `1–15000` 个 Unicode 字符；`muse-video-2` 官方未规定明确字符上限（`promptMaxLength: null`，不推测上限）。
+   - **H3 协议族（`toapis-video-h3-v1`）**：共用 `image_with_roles`（`first_frame`/`last_frame`/`reference_image`），原三款（`MiniMax-H3`、`MiniMax-H3-Lite`、`MiniMax-H3-Highspeed`）保持原规则与快照；新增 `MiniMax-H3-Max`（5–15 秒、默认 5 秒，`480P`/`768P`/`1080P`、默认 `480P`，不支持 `seed`，文生/多参考支持比例、首帧/首尾帧跟随输入图，单图多参考提示沿用输入图比例，参考图上限 9）。
+   - **MAGI 协议族（`toapis-video-magi-v1`）**：顶层扁平 JSON，`video_generation_mode` 为 `text_to_video` / `first_frame_image_to_video` / `reference_to_video`，首帧 `image_urls` 1 张、尾帧 `last_frame_url`、多参考有序 `image_urls`，支持 `seed`（含 `0`），4–30 秒、默认 5 秒；`magi-2` 支持 `540p`/`720p`/`1080p`（首尾帧仅 `1080p`）、全模式 6 比例、多参考上限 10；`magi-2.5` 仅 `1080p`、首帧/首尾帧不支持 `21:9`、官方多参考上限 50（受本机单任务安全上限 32 约束）。
+   - **Muse Video 2 协议族（`toapis-video-muse-v1`）**：`muse-video-2`，普通生成省略 `video_mode`（不开放 `edit`/`extend` 与音视频/PDF 输入），4–30 秒、默认 10 秒，仅 `720p`，不支持 `seed`；首帧 `first_frame_image`、尾帧 `last_frame_image`（不支持 `5:4`/`4:5`）、纯图多参考有序 `image_urls`（上限 20）。
+2. **每协议/模式参考图限制与价格隔离**：
+   - OpenSosen 保持 3–7 张硬限制，H3 协议族保持 1–9 张，不因新协议全局抬高旧通道限制；`magi-2`（10）、`muse-video-2`（20）、`magi-2.5`（受本机 `MAX_REFERENCE_ASSETS=32` 约束）按集中规则逐模型校验；切换型号/模式时保留旧草稿参数与参考图，非法组合显式提示且不自动替换、裁剪或丢图。
+   - 新增四款不设静态本地人民币价（`pricing: null`），完全依赖 MCP 实时结构化定价或明确显示 `暂无法估算`，不借用 H3 静态价格。
+   - 统一复用 ToAPIs `/v1/videos/generations`、`/v1/uploads/images`、`client_business_id`、逐张上传前授权复核、单次派发、查询、下载与 `billing`。

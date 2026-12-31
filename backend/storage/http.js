@@ -24,11 +24,14 @@ function createStorageHttp({ getStore, getConnections, onSettingChanged = () => 
     function readDraft(store, mode, groupId) {
         const draft = store.getDraft(mode, groupId);
         if (draft.revision !== 0 || draft.updatedAt || draft.model) return draft;
-        const connections = getConnections?.(), connection = connections?.current();
+        const connections = getConnections?.(), kind = mode.startsWith('image.') ? 'image' : 'video';
+        const connection = connections?.connectionForPurpose ? connections.connectionForPurpose(kind) : connections?.current();
         if (!connection) return draft;
-        const catalog = connections.models(connection.connectionId), kind = mode.startsWith('image.') ? 'image' : 'video';
-        const field = kind === 'image' ? 'defaultImageModel' : 'defaultVideoModel', name = catalog.displaySettings[field];
-        return name && catalog.displaySettings[kind + 'Models'].includes(name) && catalog.models.some(item => item.model === name && item.categories.includes(kind) && item.visibility === 'visible' && item.submissionEnabled)
+        const catalog = connections.models(connection.connectionId);
+        const field = kind === 'image' ? 'defaultImageModel' : 'defaultVideoModel';
+        const purposeModel = connections?.purposeDefaults?.()?.[kind]?.model;
+        const name = purposeModel || catalog.displaySettings[field];
+        return name && catalog.displaySettings[kind + 'Models'].includes(name) && catalog.models.some(item => item.model === name && item.categories.includes(kind) && item.visibility === 'visible' && item.submissionEnabledByKind?.[kind] !== false && item.submissionEnabled)
             ? { ...draft, model: name } : draft;
     }
     return async function handleStorage(req, res, pathname, searchParams) {

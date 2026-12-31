@@ -1,6 +1,7 @@
 'use strict';
 const { validEditorSettings, normalizeEditorSettings } = require('./editor-settings');
 const { normalizeWorkName } = require('./work-names');
+const { parseImageDimensions } = require('../tasks/image-constraints');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
@@ -149,8 +150,9 @@ function createWorkbenchStore({ db, rootDirectory }) {
         }
         const id = randomUUID();
         const name = path.basename(String(displayName)).replace(/\p{Cc}/gu, '').slice(0, 240) || 'asset';
-        const width = mime === 'image/png' && bytes.length >= 24 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? bytes.readUInt32BE(16) : null;
-        const height = width ? bytes.readUInt32BE(20) : null;
+        const dims = (mime === 'image/png' || mime === 'image/jpeg') ? parseImageDimensions(bytes, mime) : null;
+        const width = dims?.width ?? null;
+        const height = dims?.height ?? null;
         db.prepare(`INSERT INTO assets(id,kind,storage_key,display_name,mime_type,byte_length,sha256,width,height,source_kind,created_at,root_ref,validation_state,duration_seconds)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, kind, storageKey, name, mime, bytes.length, sha, validation?.width ?? width, validation?.height ?? height, sourceKind, new Date().toISOString(), rootRef, validation ? 'verified' : 'unverified', validation?.durationSeconds ?? null);
         return summary(row(id));
@@ -309,6 +311,8 @@ function createWorkbenchStore({ db, rootDirectory }) {
             bindTaskAssets(taskId, input);
         })();
     }
+    const hasDraftSourceColumn = Boolean(db.prepare("SELECT 1 FROM pragma_table_info('drafts') WHERE name='source_connection_id'").get());
+    const hasGroupDraftSourceColumn = Boolean(db.prepare("SELECT 1 FROM pragma_table_info('group_drafts') WHERE name='source_connection_id'").get());
     function getDraft(mode, groupId = DEFAULT_GROUP) {
         const group = groups.get(groupId);
         if (group.id !== DEFAULT_GROUP) return getGroupDraft(mode, group.id);
@@ -316,9 +320,9 @@ function createWorkbenchStore({ db, rootDirectory }) {
             throw fail('INVALID_DRAFT_MODE');
         const draft = db.prepare('SELECT * FROM drafts WHERE mode=?').get(mode);
         if (!draft)
-            return { mode, groupId: DEFAULT_GROUP, workName: '', prompt: '', model: '', parameters: {}, inputAssets: [], revision: 0, updatedAt: null };
+            return { mode, groupId: DEFAULT_GROUP, workName: '', prompt: '', model: '', parameters: {}, inputAssets: [], ...(hasDraftSourceColumn ? { sourceConnectionId: null } : {}), revision: 0, updatedAt: null };
         const assets = db.prepare('SELECT a.*,da.position FROM draft_assets da JOIN assets a ON a.id=da.asset_id WHERE da.mode=? ORDER BY da.position').all(mode);
-        return { mode, groupId: DEFAULT_GROUP, workName: draft.work_name || '', prompt: draft.prompt, model: draft.model, parameters: JSON.parse(draft.parameters_json), revision: draft.revision, updatedAt: draft.updated_at,
+        return { mode, groupId: DEFAULT_GROUP, workName: draft.work_name || '', prompt: draft.prompt, model: draft.model, parameters: JSON.parse(draft.parameters_json), ...(hasDraftSourceColumn ? { sourceConnectionId: draft.source_connection_id || null } : {}), revision: draft.revision, updatedAt: draft.updated_at,
             inputAssets: assets.map(asset => ({ ...summary(asset), position: asset.position, role: 'reference' })) };
     }
     function putDraft(mode, value, groupId = DEFAULT_GROUP) {
@@ -326,18 +330,25 @@ function createWorkbenchStore({ db, rootDirectory }) {
         if (group.id !== DEFAULT_GROUP) return putGroupDraft(mode, value, group.id);
         if (!MODES.has(mode))
             throw fail('INVALID_DRAFT_MODE');
-        exactKeys(value, ['workName', 'prompt', 'model', 'parameters', 'inputAssets', 'expectedRevision']);
+        exactKeys(value, ['workName', 'prompt', 'model', 'parameters', 'inputAssets', 'expectedRevision', 'sourceConnectionId']);
         if (typeof value.prompt !== 'string' || value.prompt.length > 65536 || typeof value.model !== 'string' || value.model.length > 256)
             throw fail('INVALID_DRAFT');
+        if (value.sourceConnectionId !== undefined && value.sourceConnectionId !== null) uuid(value.sourceConnectionId);
         const workName = value.workName === undefined ? undefined : normalizeWorkName(value.workName);
         const parameters = safeJson(value.parameters || {});
         const input = references(value.inputAssets || []);
         db.transaction(() => {
-            const previous = db.prepare('SELECT revision,work_name FROM drafts WHERE mode=?').get(mode);
+            const previous = db.prepare(hasDraftSourceColumn ? 'SELECT revision,work_name,source_connection_id FROM drafts WHERE mode=?' : 'SELECT revision,work_name FROM drafts WHERE mode=?').get(mode);
             if (value.expectedRevision !== undefined && value.expectedRevision !== (previous?.revision || 0))
                 throw fail('DRAFT_REVISION_CONFLICT', '草稿已更新，请先读取最新版本。', 409);
-            db.prepare(`INSERT INTO drafts(mode,prompt,model,parameters_json,revision,updated_at,work_name) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mode) DO UPDATE SET prompt=excluded.prompt,model=excluded.model,parameters_json=excluded.parameters_json,revision=excluded.revision,updated_at=excluded.updated_at,work_name=excluded.work_name`)
-                .run(mode, value.prompt, value.model, parameters, (previous?.revision || 0) + 1, new Date().toISOString(), workName ?? previous?.work_name ?? '');
+            if (hasDraftSourceColumn) {
+                const sourceConn = value.sourceConnectionId === undefined ? (previous?.source_connection_id ?? null) : value.sourceConnectionId;
+                db.prepare(`INSERT INTO drafts(mode,prompt,model,parameters_json,revision,updated_at,work_name,source_connection_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(mode) DO UPDATE SET prompt=excluded.prompt,model=excluded.model,parameters_json=excluded.parameters_json,revision=excluded.revision,updated_at=excluded.updated_at,work_name=excluded.work_name,source_connection_id=excluded.source_connection_id`)
+                    .run(mode, value.prompt, value.model, parameters, (previous?.revision || 0) + 1, new Date().toISOString(), workName ?? previous?.work_name ?? '', sourceConn);
+            } else {
+                db.prepare(`INSERT INTO drafts(mode,prompt,model,parameters_json,revision,updated_at,work_name) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mode) DO UPDATE SET prompt=excluded.prompt,model=excluded.model,parameters_json=excluded.parameters_json,revision=excluded.revision,updated_at=excluded.updated_at,work_name=excluded.work_name`)
+                    .run(mode, value.prompt, value.model, parameters, (previous?.revision || 0) + 1, new Date().toISOString(), workName ?? previous?.work_name ?? '');
+            }
             db.prepare('DELETE FROM draft_assets WHERE mode=?').run(mode);
             const insert = db.prepare('INSERT INTO draft_assets VALUES(?,?,?)');
             for (const item of input)
@@ -348,21 +359,27 @@ function createWorkbenchStore({ db, rootDirectory }) {
     function getGroupDraft(mode, groupId) {
         if (!MODES.has(mode)) throw fail('INVALID_DRAFT_MODE');
         const draft = db.prepare('SELECT * FROM group_drafts WHERE group_id=? AND mode=?').get(groupId, mode);
-        if (!draft) return { mode, groupId, workName: '', prompt: '', model: '', parameters: {}, inputAssets: [], revision: 0, updatedAt: null };
+        if (!draft) return { mode, groupId, workName: '', prompt: '', model: '', parameters: {}, inputAssets: [], ...(hasGroupDraftSourceColumn ? { sourceConnectionId: null } : {}), revision: 0, updatedAt: null };
         const assets = db.prepare('SELECT a.*,da.position FROM group_draft_assets da JOIN assets a ON a.id=da.asset_id WHERE da.group_id=? AND da.mode=? ORDER BY da.position').all(groupId, mode);
-        return { mode, groupId, workName: draft.work_name || '', prompt: draft.prompt, model: draft.model, parameters: JSON.parse(draft.parameters_json), revision: draft.revision, updatedAt: draft.updated_at,
+        return { mode, groupId, workName: draft.work_name || '', prompt: draft.prompt, model: draft.model, parameters: JSON.parse(draft.parameters_json), ...(hasGroupDraftSourceColumn ? { sourceConnectionId: draft.source_connection_id || null } : {}), revision: draft.revision, updatedAt: draft.updated_at,
             inputAssets: assets.map(asset => ({ ...summary(asset), position: asset.position, role: 'reference' })) };
     }
     function putGroupDraft(mode, value, groupId) {
         if (!MODES.has(mode)) throw fail('INVALID_DRAFT_MODE');
-        exactKeys(value, ['workName','prompt','model','parameters','inputAssets','expectedRevision']);
+        exactKeys(value, ['workName','prompt','model','parameters','inputAssets','expectedRevision','sourceConnectionId']);
         if (typeof value.prompt !== 'string' || value.prompt.length > 65536 || typeof value.model !== 'string' || value.model.length > 256) throw fail('INVALID_DRAFT');
+        if (value.sourceConnectionId !== undefined && value.sourceConnectionId !== null) uuid(value.sourceConnectionId);
         const workName = value.workName === undefined ? undefined : normalizeWorkName(value.workName);
         const parameters = safeJson(value.parameters || {}), input = references(value.inputAssets || []);
         db.transaction(() => {
-            const previous = db.prepare('SELECT revision,work_name FROM group_drafts WHERE group_id=? AND mode=?').get(groupId, mode);
+            const previous = db.prepare(hasGroupDraftSourceColumn ? 'SELECT revision,work_name,source_connection_id FROM group_drafts WHERE group_id=? AND mode=?' : 'SELECT revision,work_name FROM group_drafts WHERE group_id=? AND mode=?').get(groupId, mode);
             if (value.expectedRevision !== undefined && value.expectedRevision !== (previous?.revision || 0)) throw fail('DRAFT_REVISION_CONFLICT', '草稿已更新，请先读取最新版本。', 409);
-            db.prepare('INSERT INTO group_drafts(group_id,mode,prompt,model,parameters_json,revision,updated_at,work_name) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(group_id,mode) DO UPDATE SET prompt=excluded.prompt,model=excluded.model,parameters_json=excluded.parameters_json,revision=excluded.revision,updated_at=excluded.updated_at,work_name=excluded.work_name').run(groupId, mode, value.prompt, value.model, parameters, (previous?.revision || 0) + 1, new Date().toISOString(), workName ?? previous?.work_name ?? '');
+            if (hasGroupDraftSourceColumn) {
+                const sourceConn = value.sourceConnectionId === undefined ? (previous?.source_connection_id ?? null) : value.sourceConnectionId;
+                db.prepare('INSERT INTO group_drafts(group_id,mode,prompt,model,parameters_json,revision,updated_at,work_name,source_connection_id) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(group_id,mode) DO UPDATE SET prompt=excluded.prompt,model=excluded.model,parameters_json=excluded.parameters_json,revision=excluded.revision,updated_at=excluded.updated_at,work_name=excluded.work_name,source_connection_id=excluded.source_connection_id').run(groupId, mode, value.prompt, value.model, parameters, (previous?.revision || 0) + 1, new Date().toISOString(), workName ?? previous?.work_name ?? '', sourceConn);
+            } else {
+                db.prepare('INSERT INTO group_drafts(group_id,mode,prompt,model,parameters_json,revision,updated_at,work_name) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(group_id,mode) DO UPDATE SET prompt=excluded.prompt,model=excluded.model,parameters_json=excluded.parameters_json,revision=excluded.revision,updated_at=excluded.updated_at,work_name=excluded.work_name').run(groupId, mode, value.prompt, value.model, parameters, (previous?.revision || 0) + 1, new Date().toISOString(), workName ?? previous?.work_name ?? '');
+            }
             db.prepare('DELETE FROM group_draft_assets WHERE group_id=? AND mode=?').run(groupId, mode);
             const insert = db.prepare('INSERT INTO group_draft_assets VALUES(?,?,?,?)');
             for (const item of input) insert.run(groupId, mode, item.assetId, item.position);

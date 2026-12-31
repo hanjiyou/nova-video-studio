@@ -9,6 +9,8 @@ gpt_image_playground-main
 MagicalCanvas-main/
 # testing
 coverage/
+tests/reports/
+tests/.tmp-build/
 
 # next.js
 .next/

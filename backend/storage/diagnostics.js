@@ -5,9 +5,9 @@ const { safePoint } = require('../tasks/diagnostic-timeline');
 const { timelineFor } = require('../tasks/diagnostic-timeline');
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const STATES = new Set('local_queued submitting submission_unknown remote_queued generating polling_paused remote_completed downloading download_failed completed failed local_cancelled remote_cancelled timed_out'.split(' '));
-const MODES = new Set(['image.text','image.reference','video.text','video.single_reference','video.dual_reference','video.multi_reference']);
-const MODELS = new Set(['gpt-image-2.5-flare','grok-imagine-video-6s','grok-imagine-video-1.5-6s']);
-const ERRORS = new Set([...Object.keys(DETAILS),'INPUT_INVALID','CAPABILITY_UNVERIFIED','LOCAL_REQUEST_CONFLICT','SUBMISSION_UNKNOWN','REMOTE_REJECTED','MODEL_UNAVAILABLE','POLL_TRANSIENT','REMOTE_STATUS_UNKNOWN','REMOTE_FAILED','REMOTE_CANCELLED','CREDENTIAL_REQUIRED','CREDENTIAL_UNAVAILABLE','TASK_TIMED_OUT','TASK_CANCELLED','LEGACY_EXECUTION_ENDED','RESTART_RESULT_UNAVAILABLE','RATE_LIMITED']);
+const MODES = new Set(['image.text','image.reference','video.text','video.single_reference','video.dual_reference','video.first_last_frame','video.multi_reference']);
+const MODELS = new Set(['gpt-image-2.5-flare','gpt-image-2.5-sunburst','grok-imagine-video-6s','grok-imagine-video-1.5-6s','MiniMax-H3','MiniMax-H3-Lite','MiniMax-H3-Highspeed']);
+const ERRORS = new Set([...Object.keys(DETAILS),'INPUT_INVALID','IMAGE_CONSTRAINT_INVALID','UPLOAD_FAILED','UPLOAD_URL_INVALID','TOAPIS_RECONCILE_NOT_FOUND','CAPABILITY_UNVERIFIED','LOCAL_REQUEST_CONFLICT','SUBMISSION_UNKNOWN','REMOTE_REJECTED','MODEL_UNAVAILABLE','POLL_TRANSIENT','REMOTE_STATUS_UNKNOWN','REMOTE_FAILED','REMOTE_CANCELLED','CREDENTIAL_REQUIRED','CREDENTIAL_UNAVAILABLE','TASK_TIMED_OUT','TASK_CANCELLED','LEGACY_EXECUTION_ENDED','RESTART_RESULT_UNAVAILABLE','RATE_LIMITED']);
 const PHASES = new Set(['validation','credential','submit','poll','download','storage','media','reference_upload','submitting','receiving','parsing','remote_waiting','downloading','validating','saving']);
 const pick = (value, values) => values.has(value) ? value : 'other';
 const id = value => typeof value === 'string' && UUID.test(value) ? value : null;
@@ -18,7 +18,10 @@ function parameters(value) {
     const result={};
     if (Number.isInteger(value.seconds) && value.seconds>=1 && value.seconds<=1800) result.seconds=value.seconds;
     if (typeof value.size==='string' && /^([1-9][0-9]{0,4})x([1-9][0-9]{0,4})$/.test(value.size)) result.size=value.size;
-    if (['auto','low','medium','high','standard','hd'].includes(value.quality)) result.quality=value.quality;
+    if (['auto','low','medium','high','standard','hd','xhigh','max'].includes(value.quality)) result.quality=value.quality;
+    if (['480P','768P','2K'].includes(value.resolution)) result.resolution=value.resolution;
+    if (['adaptive','21:9','16:9','4:3','1:1','3:4','9:16'].includes(value.aspectRatio)) result.aspectRatio=value.aspectRatio;
+    if (Number.isSafeInteger(value.seed) && value.seed>=0 && value.seed<=2147483647) result.seed=value.seed;
     return result;
 }
 function createDiagnostics(db, runtime = {}) {

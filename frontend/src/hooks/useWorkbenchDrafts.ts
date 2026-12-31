@@ -8,6 +8,7 @@ export function useWorkbenchDrafts() {
   const values = useRef<Partial<Record<DraftMode, Draft>>>({});
   const dirty = useRef(new Set<DraftMode>());
   const running = useRef(new Map<DraftMode, Promise<boolean>>());
+  const loadingModes = useRef(new Map<DraftMode, Promise<Draft | null>>());
   const [drafts, setDrafts] = useState<Partial<Record<DraftMode, Draft>>>({});
   const [saving, setSaving] = useState<Partial<Record<DraftMode, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<DraftMode, unknown>>>({});
@@ -18,6 +19,22 @@ export function useWorkbenchDrafts() {
     if (ticket !== generation.current || group !== activeGroup.current || switchLock.current || Object.keys(previous).some(mode => previous[mode as DraftMode] !== values.current[mode as DraftMode])) return;
     values.current = Object.fromEntries(loaded.map(draft => [draft.mode, draft]));
     publish();
+  }, [publish]);
+  const ensureMode = useCallback(async (mode: DraftMode): Promise<Draft | null> => {
+    if (values.current[mode]) return values.current[mode]!;
+    const existing = loadingModes.current.get(mode);
+    if (existing) return existing;
+    const ticket = generation.current, group = activeGroup.current;
+    const promise = getDraft(mode, group).then(loaded => {
+      if (ticket !== generation.current || group !== activeGroup.current || switchLock.current) return null;
+      if (!values.current[mode]) {
+        values.current = { ...values.current, [mode]: loaded };
+        publish();
+      }
+      return values.current[mode] || loaded;
+    }).finally(() => { loadingModes.current.delete(mode); });
+    loadingModes.current.set(mode, promise);
+    return promise;
   }, [publish]);
   const persist = useCallback((mode: DraftMode): Promise<boolean> => {
     const existing = running.current.get(mode); if (existing) return existing;
@@ -39,7 +56,7 @@ export function useWorkbenchDrafts() {
     });
     running.current.set(mode, operation); return operation;
   }, [publish]);
-  const update = useCallback((mode: DraftMode, patch: Partial<Pick<Draft, 'workName' | 'prompt' | 'model' | 'parameters' | 'inputAssets'>>, defaultModel?: string, expectedGroup?: string) => {
+  const update = useCallback((mode: DraftMode, patch: Partial<Pick<Draft, 'workName' | 'prompt' | 'model' | 'parameters' | 'inputAssets' | 'sourceConnectionId'>>, defaultModel?: string, expectedGroup?: string) => {
     if (isUpdateFrozen() || switchLock.current || (expectedGroup && expectedGroup !== activeGroup.current) || !values.current[mode]) return;
     values.current[mode] = { ...values.current[mode]!, model: values.current[mode]!.model || defaultModel || '', ...patch };
     dirty.current.add(mode); publish(); void persist(mode);
@@ -54,7 +71,8 @@ export function useWorkbenchDrafts() {
   }, [publish]);
   const flush = useCallback(async () => {
     if (DRAFT_MODES.some(mode => !values.current[mode])) throw Error('UPDATE_SAVE_FAILED');
-    const saved = await Promise.all(DRAFT_MODES.map(persist));
+    const loadedModes = Object.keys(values.current) as DraftMode[];
+    const saved = await Promise.all(loadedModes.map(persist));
     if (saved.some(ok => !ok) || dirty.current.size || running.current.size) throw Error('UPDATE_SAVE_FAILED');
   }, [persist]);
   const switchGroup = useCallback(async (next: string) => {
@@ -63,11 +81,12 @@ export function useWorkbenchDrafts() {
     switchLock.current = true; generation.current++; setSwitching(true);
     try {
       await flush();
-      const loaded = await Promise.all(DRAFT_MODES.map(mode => getDraft(mode, next)));
+      const modesToLoad = [...new Set([...DRAFT_MODES, ...(Object.keys(values.current) as DraftMode[])])];
+      const loaded = await Promise.all(modesToLoad.map(mode => getDraft(mode, next)));
       values.current = Object.fromEntries(loaded.map(draft => [draft.mode, draft]));
       activeGroup.current = next; setGroupId(next); setErrors({}); publish();
       return true;
     } finally { switchLock.current = false; setSwitching(false); }
   }, [flush, publish]);
-  return { drafts, saving, errors, load, update, retry: persist, reload, flush, groupId, switching, switchGroup };
+  return { drafts, saving, errors, load, ensureMode, update, retry: persist, reload, flush, groupId, switching, switchGroup };
 }

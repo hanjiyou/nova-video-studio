@@ -1,0 +1,15 @@
+{
+  "name": "nova-studio-playwright-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:self": "node --test --test-concurrency=1 ./self-check.test.mjs",
+    "test:electron": "node ./run-suite.mjs electron",
+    "test:packaged": "node ./run-suite.mjs packaged",
+    "test:all": "node ./run-suite.mjs all"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2",
+    "pngjs": "7.0.0"
+  }
+}

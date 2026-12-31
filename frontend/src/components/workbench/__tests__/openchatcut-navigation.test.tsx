@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); delete window.novaDesktop; vi.restoreAllMocks(); vi
 function fixture(initial: WorkspacePreferences = { activePage: 'editor', activeMode: 'video.dual_reference', returnPage: 'editor' }, dismissed = true) {
   let workspace = { key: 'workspace', value: initial, revision: 0, updatedAt: null as string | null };
   let draftGate: ReturnType<typeof deferred<void>> | null = null;
-  const drafts = new Map(DRAFT_MODES.map(mode => [mode, { mode, prompt: '', model: '', parameters: {}, inputAssets: [], revision: 0, updatedAt: null }]));
+  const drafts = new Map<DraftMode, { mode: DraftMode; prompt: string; model: string; parameters: Record<string, never>; inputAssets: never[]; revision: number; updatedAt: null }>(DRAFT_MODES.map(mode => [mode, { mode, prompt: '', model: '', parameters: {}, inputAssets: [], revision: 0, updatedAt: null }]));
   const requests: Array<{ url: string; method: string }> = [];
   const hide = vi.fn(async () => ({ ok: true }));
   Object.defineProperty(window, 'novaDesktop', { configurable: true, value: {

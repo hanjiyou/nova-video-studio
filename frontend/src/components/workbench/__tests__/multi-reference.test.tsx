@@ -50,6 +50,59 @@ it('batch import preserves all four original File objects and order; over-budget
   fireEvent.change(input,{target:{files:Array.from({length:MAX_VIDEO_REFERENCE_ASSETS-3},()=>files[0])}});await screen.findByRole('alert');expect(screen.getByRole('alert')).toHaveTextContent('未导入或移除任何图片');expect(imports).toHaveLength(4);expect(changed).toHaveBeenCalledOnce();expect(view.container.querySelectorAll('.wb-reference')).toHaveLength(4);
 });
 
+it('OpenSosen dual+multi shared entry allows 3/7 from empty, +1 from 2 via drop/picker, and rejects 8-file batch while preserving existing assets', async () => {
+  const mkFiles = (n: number) => Array.from({ length: n }, (_, i) => new File([`img-${i}`], `img-${i}.png`, { type: 'image/png' }));
+  let importCalls = 0;
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ asset: assets[importCalls++] })));
+
+  // 1. Empty draft with configured videoRules shows 0 / 7 and accepts 7 in one batch, rejects 8 cleanly
+  const openRules = {
+    [connection.defaultVideoModel]: {
+      profile: 'openai-video-multipart-v1',
+      modes: ['video.text', 'video.single_reference', 'video.dual_reference', 'video.multi_reference'],
+      referenceLimits: {
+        'video.text': { min: 0, max: 0 },
+        'video.single_reference': { min: 1, max: 1 },
+        'video.dual_reference': { min: 2, max: 2 },
+        'video.multi_reference': { min: 3, max: 7 },
+      },
+      minSeconds: 1, maxSeconds: 6, defaultSeconds: 6, sendSize: false, sizes: [], defaultSize: null, centsPerSecond: 5, submissionEnabled: true,
+    },
+  };
+  const modelsWithRules: ConnectionModels = { ...models, videoRules: openRules };
+  function RulesEditor({ initial }: { initial: Draft }) {
+    const [val, setVal] = useState(initial);
+    return <DraftEditor draft={val} connection={connection} models={modelsWithRules} saving={false} onChange={p => setVal({ ...val, ...p })} onConfigure={vi.fn()} onRetry={vi.fn()} onReload={vi.fn()} onSubmit={vi.fn()} />;
+  }
+
+  const viewEmpty = render(<RulesEditor initial={{ ...draft, inputAssets: [] }} />);
+  expect(screen.getByText('0 / 7')).toBeInTheDocument();
+  const inputEmpty = viewEmpty.container.querySelector('input[type="file"]')!;
+  // 8 files on empty draft -> whole batch rejected, 0 imports
+  fireEvent.change(inputEmpty, { target: { files: mkFiles(8) } });
+  await screen.findByRole('alert');
+  expect(importCalls).toBe(0);
+  expect(screen.getByText('0 / 7')).toBeInTheDocument();
+  // 7 files on empty draft -> all 7 accepted
+  fireEvent.change(inputEmpty, { target: { files: mkFiles(7) } });
+  await waitFor(() => expect(screen.getByText('7 / 7')).toBeInTheDocument());
+  expect(importCalls).toBe(7);
+  viewEmpty.unmount();
+
+  // 2. Existing 2 images + drop 1 more -> reaches 3 / 7 (switches to multi_reference), then +5 (total 8) rejected preserving 3!
+  importCalls = 0;
+  const viewTwo = render(<RulesEditor initial={{ ...draft, inputAssets: assets.slice(0, 2) }} />);
+  expect(screen.getByText('2 / 7')).toBeInTheDocument();
+  fireEvent.drop(screen.getByLabelText('参考图片区域'), { dataTransfer: { files: mkFiles(1), getData: () => '' } });
+  await waitFor(() => expect(screen.getByText('3 / 7')).toBeInTheDocument());
+  expect(importCalls).toBe(1);
+  fireEvent.drop(screen.getByLabelText('参考图片区域'), { dataTransfer: { files: mkFiles(5), getData: () => '' } });
+  await screen.findByRole('alert');
+  expect(importCalls).toBe(1);
+  expect(screen.getByText('3 / 7')).toBeInTheDocument();
+  viewTwo.unmount();
+});
+
 it('library keeps ordered selections across pages and supports moving or removing off-page images without generation',async()=>{
   const requests:Array<{route:string;method?:string}>=[],video=vi.fn(),rows=assets.map((_,index)=>history(index));vi.stubGlobal('fetch',vi.fn(async(route:string,init?:RequestInit)=>{requests.push({route,method:init?.method});const url=new URL(route,'http://local'),offset=Number(url.searchParams.get('offset'));return Response.json({items:rows.slice(offset,offset+24),total:rows.length,unfilteredTotal:rows.length});}));
   render(<WorkbenchLibrary revision={0} onDetails={vi.fn()} onVideo={video} onImage={vi.fn()}/>);await screen.findByText('作品 0');fireEvent.click(screen.getAllByRole('button',{name:'选择图片'})[0]);fireEvent.click(screen.getAllByRole('button',{name:'选择图片'})[0]);fireEvent.click(screen.getByRole('button',{name:'下一页'}));await screen.findByText('作品 24');fireEvent.click(screen.getAllByRole('button',{name:'选择图片'})[0]);fireEvent.click(screen.getAllByRole('button',{name:'选择图片'})[0]);

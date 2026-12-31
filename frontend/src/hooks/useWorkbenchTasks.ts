@@ -6,11 +6,11 @@ import {checkConnection} from '@/lib/connection-client';
 import type { ConnectionModels, ConnectionSummary } from '@/lib/connection-client';
 import { DEFAULT_GROUP_ID, dismissSubmission, Draft, getHistoryTask, getLocalHistory, getRecentVideoTaskLimit, getSubmissions, HistoryTask, localErrorMessage, markSubmissionAttempt, prepareSubmission, SubmissionIntent } from '@/lib/workbench-client';
 import { createWorkbenchTask, WorkbenchTaskActionError } from '@/lib/workbench-task-client';
-import { generationPlan } from '@/lib/workbench-generation';
+import { draftSourceMismatch, generationPlan } from '@/lib/workbench-generation';
 import { generateUUID } from '@/lib/uuid';
 import { isUpdateFrozen } from '@/lib/update-readiness';
 import { useUpdateBlocker } from '@/hooks/useUpdateBlocker';
-export function useWorkbenchTasks(ready: boolean, kind: 'image' | 'video', connection: ConnectionSummary | null, models: ConnectionModels | null, onModels?: (value:ConnectionModels)=>void, recentVideoTaskLimit = 6, groupId = DEFAULT_GROUP_ID) {
+export function useWorkbenchTasks(ready: boolean, kind: 'image' | 'video', connection: ConnectionSummary | null, models: ConnectionModels | null, onModels?: (value:ConnectionModels)=>void, recentVideoTaskLimit = 6, groupId = DEFAULT_GROUP_ID, preferredModel?: string | null) {
   const requestLimit = kind === 'video' ? getRecentVideoTaskLimit(recentVideoTaskLimit) : 12;
   const [historyGroup,setHistoryGroup] = useState(groupId);
   const [historyLimit,setHistoryLimit] = useState(requestLimit);
@@ -64,17 +64,17 @@ export function useWorkbenchTasks(ready: boolean, kind: 'image' | 'video', conne
   const subscriptionIds=[...new Set([...(history?.items.map(task=>task.localTaskId)||[]),...Object.values(selected).filter(Boolean).map(task=>task!.localTaskId)])].join(',');
   useEffect(()=>{if(!ready)return;const stops=subscriptionIds.split(',').filter(Boolean).map(id=>novaTaskSocket.subscribeTask(id,task=>{if(task.localTaskId)acceptTask(task as unknown as HistoryTask);}));return()=>stops.forEach(stop=>stop());},[ready,subscriptionIds]);
   const draftKey = (draft: Draft) => (draft.groupId || DEFAULT_GROUP_ID) + ':' + draft.mode;
-  const fingerprint = (draft: Draft) => { const plan = generationPlan(draft,connection,models); return JSON.stringify([draft.groupId || DEFAULT_GROUP_ID,connection?.connectionVersionId,plan.capability?.capabilityVersionId,plan.mode,plan.model,draft.workName?.trim() || '',draft.prompt,plan.parameters,draft.inputAssets.map(item => item.assetId)]); };
+  const fingerprint = (draft: Draft) => { const plan = generationPlan(draft,connection,models,preferredModel); return JSON.stringify([draft.groupId || DEFAULT_GROUP_ID,connection?.connectionVersionId,plan.capability?.capabilityVersionId,plan.mode,plan.model,draft.workName?.trim() || '',draft.prompt,plan.parameters,draft.inputAssets.map(item => item.assetId)]); };
   async function submit(draft: Draft) {
-    let plan = generationPlan(draft,connection,models); const signature = fingerprint(draft);
-    if (isUpdateFrozen() || busy.current || !reconciliationReady || plan.blocked || !connection || !plan.capability || fingerprints.current[draftKey(draft)] === signature || intents.length) return;
+    let plan = generationPlan(draft,connection,models,preferredModel); const signature = fingerprint(draft);
+    if (isUpdateFrozen() || busy.current || !reconciliationReady || draftSourceMismatch(draft, connection) || plan.blocked || !connection || !plan.capability || fingerprints.current[draftKey(draft)] === signature || intents.length) return;
     const token=++submitSequence.current;activeSubmit.current=token;
     busy.current = true; setSubmitting(true); setNotice('');
     let prepared = false, attempting = false, acknowledged=false, preparedId: string | null=null;
     try {
       const refreshed=await checkConnection(connection,false,'submit').catch(error=>{if(['CONNECTION_VERSION_CONFLICT','CONNECTION_ROUTE_CONFLICT'].includes(error?.message))throw error;return null;});
       if(refreshed?.stale)throw Error('CONNECTION_VERSION_CONFLICT');
-      if(refreshed?.models){onModels?.(refreshed as ConnectionModels);plan=generationPlan(draft,connection,refreshed as ConnectionModels);if(plan.blocked||!plan.capability){setNotice(plan.blocked||localErrorMessage(Error('CAPABILITY_UNVERIFIED')));return;}}
+      if(refreshed?.models){onModels?.(refreshed as ConnectionModels);plan=generationPlan(draft,connection,refreshed as ConnectionModels,preferredModel);if(plan.blocked||!plan.capability){setNotice(plan.blocked||localErrorMessage(Error('CAPABILITY_UNVERIFIED')));return;}}
       const frozen = await prepareSubmission({groupId:draft.groupId || DEFAULT_GROUP_ID,localRequestId:generateUUID(),connectionVersionId:connection.connectionVersionId,capabilityVersionId:plan.capability.capabilityVersionId,mode:plan.mode,model:plan.model,...(draft.workName?.trim()?{workName:draft.workName.trim()}:{}),prompt:draft.prompt,parameters:plan.parameters,inputAssets:draft.inputAssets.map((asset,position) => ({assetId:asset.assetId,role:'reference',position}))});
       prepared = true; preparedId=frozen.localRequestId;
       fingerprints.current = {...fingerprints.current,[draftKey(draft)]:signature}; setConsumed(fingerprints.current);

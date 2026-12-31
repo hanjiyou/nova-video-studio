@@ -1,4 +1,4 @@
-import type { SaveConnectionInput, ConnectionVersionInput, ConnectionResult } from '@/lib/connection-client';
+import type { SaveConnectionInput, ConnectionVersionInput, ConnectionResult, SavePurposeDefaultsInput, PurposeDefaultsResult, RemoveConnectionInput, RemoveConnectionResult } from '@/lib/connection-client';
 export {};
 declare global {
   interface Window {
@@ -13,6 +13,8 @@ declare global {
       saveConnection: (input: SaveConnectionInput) => Promise<ConnectionResult>;
       clearConnectionCredential: (input: ConnectionVersionInput) => Promise<ConnectionResult>;
       selectConnection: (input: ConnectionVersionInput) => Promise<ConnectionResult>;
+      savePurposeDefaults?: (input: SavePurposeDefaultsInput) => Promise<PurposeDefaultsResult>;
+      removeConnection?: (input: RemoveConnectionInput) => Promise<RemoveConnectionResult>;
       importReferenceAssets: () => Promise<{ok:boolean;cancelled?:boolean;code?:string;assets?:Array<{assetId:string;kind:string;displayName:string;mimeType:string;byteLength:number;sha256:string;availability:string;previewUrl:string}>}>;
       validateAndSaveConnection: (input: SaveConnectionInput & { operationId: string; expectedOnboardingRevision?: number }) => Promise<ConnectionResult & Partial<import('@/lib/connection-client').ConnectionModels> & { stale?: boolean; cancelled?: boolean; validationState?: string; currentConnection?: import('@/lib/connection-client').ConnectionSummary; errorCode?: string; httpStatus?: number; onboarding?: import('@/lib/workbench-client').Setting<import('@/lib/workbench-client').OnboardingPreferences> }>;
       cancelConnectionValidation: (input: { operationId: string }) => Promise<{ok: boolean; cancelled?: boolean; code?: string}>;

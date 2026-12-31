@@ -38,6 +38,18 @@ function registerDesktopIpc({ ipcMain, dialog, shell, getWindow, policy, runtime
       return {ok:true,connection:service[method](args[0])};
     });
   }
+  register('nova:save-purpose-defaults', (...args) => {
+    if (args.length !== 1) return {ok:false,code:'INVALID_ARGUMENT'};
+    const service=getConnectionService();
+    if (!service) return {ok:false,code:'CONNECTION_SERVICE_NOT_READY'};
+    return {ok:true,...service.savePurposeDefaults(args[0])};
+  });
+  register('nova:remove-connection', (...args) => {
+    if (args.length !== 1) return {ok:false,code:'INVALID_ARGUMENT'};
+    const service=getConnectionService();
+    if (!service) return {ok:false,code:'CONNECTION_SERVICE_NOT_READY'};
+    return {ok:true,...service.remove(args[0])};
+  });
   register('nova:validate-and-save-connection', async (...args) => {
     if(args.length!==1)return {ok:false,code:'INVALID_ARGUMENT'};
     const service=getConnectionService();if(!service)return {ok:false,code:'CONNECTION_SERVICE_NOT_READY'};

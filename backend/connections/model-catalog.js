@@ -1,8 +1,8 @@
 'use strict';
 const video = require('./video-rules');
-const { RULES, videoRule, validSize, validParameters } = video;
+const { RULES, TOAPIS_RULES, videoRule, validSize, validParameters } = video;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
-const TYPES = new Set(['image-generation','image-editor','video-generation','video','chat-completions','responses','openai','anthropic','gemini']);
+const TYPES = new Set(['image-generation','image-editor','video-generation','video','openai-video','chat-completions','responses','openai','anthropic','gemini']);
 function entries(value) {
     if (!Array.isArray(value)) return [];
     const map = new Map();
@@ -18,10 +18,10 @@ function classify(model, endpointTypes = [], override) {
     if (override) return { categories: override, classificationSource: 'user' };
     const categories = [];
     if (endpointTypes.some(t => ['image-generation','image-editor'].includes(t))) categories.push('image');
-    if (endpointTypes.some(t => ['video-generation','video'].includes(t))) categories.push('video');
+    if (endpointTypes.some(t => ['video-generation','video','openai-video'].includes(t))) categories.push('video');
     if (categories.length) return { categories, classificationSource:'endpoint' };
     if (/^(gpt-image-|grok-imagine-image(?:-|$)|gemini-[a-z0-9.-]*image(?:-|$)|(?:doubao-)?seedream(?:-|$)|qwen-image(?:-|$))/i.test(model)) return { categories:['image'], classificationSource:'name' };
-    if (Object.hasOwn(RULES.models,model)) return { categories:['video'], classificationSource:'configuration' };
+    if (Object.hasOwn(RULES.models,model) || Object.hasOwn(TOAPIS_RULES.models,model)) return { categories:['video'], classificationSource:'configuration' };
     if ((RULES.classification?.videoPatterns || []).some(pattern=>new RegExp(pattern,'i').test(model))) return { categories:['video'], classificationSource:'name' };
     return { categories:[], classificationSource:'unknown' };
 }
@@ -30,4 +30,4 @@ function modelRejected(payload, status) {
     const code = payload?.error?.code || payload?.error?.type || payload?.code;
     return ['model_not_found','model_not_available','model_unavailable','model_disabled','model_deactivated'].includes(code);
 }
-module.exports = { RULES, ID, entries, classify, videoRule, validSize, validParameters, modelRejected };
+module.exports = { RULES, TOAPIS_RULES, ID, entries, classify, videoRule, validSize, validParameters, modelRejected };

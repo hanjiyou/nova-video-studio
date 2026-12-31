@@ -394,6 +394,29 @@ DROP INDEX idx_assets_root_identity;
 CREATE UNIQUE INDEX idx_assets_default_identity ON assets(sha256,mime_type,kind) WHERE root_ref IS NULL AND group_id IS NULL AND named_legacy=0;
 CREATE UNIQUE INDEX idx_assets_root_identity ON assets(root_ref,sha256,mime_type,kind) WHERE root_ref IS NOT NULL AND group_id IS NULL AND named_legacy=0;
 ` },
+    { version: 15, name: 'toapis-and-purpose-defaults', sql: `
+CREATE TABLE connection_removals (
+ connection_id TEXT PRIMARY KEY REFERENCES connections(id),
+ removed_at TEXT NOT NULL
+);
+CREATE TABLE connection_purpose_defaults (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ image_connection_id TEXT REFERENCES connections(id),
+ image_model TEXT,
+ video_connection_id TEXT REFERENCES connections(id),
+ video_model TEXT,
+ revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(revision)='integer' AND revision>=0),
+ updated_at TEXT NOT NULL
+);
+ALTER TABLE drafts ADD COLUMN source_connection_id TEXT;
+ALTER TABLE group_drafts ADD COLUMN source_connection_id TEXT;
+ALTER TABLE tasks ADD COLUMN client_business_id TEXT;
+CREATE UNIQUE INDEX idx_tasks_client_business_id ON tasks(client_business_id) WHERE client_business_id IS NOT NULL;
+CREATE TRIGGER task_client_business_id_immutable BEFORE UPDATE OF client_business_id ON tasks
+WHEN OLD.client_business_id IS NOT NULL AND NEW.client_business_id IS NOT OLD.client_business_id
+BEGIN SELECT RAISE(ABORT,'IMMUTABLE_CLIENT_BUSINESS_ID'); END;
+ALTER TABLE tasks ADD COLUMN billing_json TEXT;
+` },
 ];
 const checksum = text => createHash('sha256').update(text).digest('hex');
 async function migrateDatabase({ db, dbPath, backupDirectory, migrations = MIGRATIONS }) {

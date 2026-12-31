@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('novaDesktop', {
   saveConnection: input => ipcRenderer.invoke('nova:save-connection', input),
   clearConnectionCredential: input => ipcRenderer.invoke('nova:clear-connection-credential', input),
   selectConnection: input => ipcRenderer.invoke('nova:select-connection', input),
+  savePurposeDefaults: input => ipcRenderer.invoke('nova:save-purpose-defaults', input),
+  removeConnection: input => ipcRenderer.invoke('nova:remove-connection', input),
   importReferenceAssets: () => ipcRenderer.invoke('nova:import-reference-assets'),
   validateAndSaveConnection: input => ipcRenderer.invoke('nova:validate-and-save-connection', input),
   cancelConnectionValidation: input => ipcRenderer.invoke('nova:cancel-connection-validation', input),
